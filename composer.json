@@ -10,6 +10,14 @@
     },
     "repositories": [
         {
+            "name": "meilisearch",
+            "type": "path",
+            "url": "/var/www/meilisearch",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
             "type": "composer",
             "url": "https://packages.drupal.org/8"
         }
@@ -31,6 +39,7 @@
         "drupal/gin_toolbar": "^3.0",
         "drupal/key": "^1.22",
         "drupal/llms_txt": "^1.1",
+        "drupal/meilisearch": "dev-more-like-this-user-vectors as 1.0.0-alpha2",
         "drupal/pathauto": "^1.15",
         "drupal/search_api": "^1.41",
         "drupal/wallet_auth": "1.0.x-dev@dev",

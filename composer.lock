@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "df8b6eba5bc57da92bb66da8d16bf3d2",
+    "content-hash": "ab38cb7632d05bada02a6fbbe2c69969",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -3265,6 +3265,43 @@
             }
         },
         {
+            "name": "drupal/meilisearch",
+            "version": "dev-more-like-this-user-vectors",
+            "dist": {
+                "type": "path",
+                "url": "/var/www/meilisearch",
+                "reference": "296e0d623457079cdcff550b2b6c47ad308b4d36"
+            },
+            "require": {
+                "drupal/search_api": "^1.39",
+                "meilisearch/meilisearch-php": "^1.16",
+                "php": ">=8.1"
+            },
+            "suggest": {
+                "drupal/facets": "Faceted search on Meilisearch indexes."
+            },
+            "type": "drupal-module",
+            "license": [
+                "GPL-2.0-or-later"
+            ],
+            "description": "Official Meilisearch backend for the Search API.",
+            "homepage": "https://www.drupal.org/project/meilisearch",
+            "keywords": [
+                "Drupal",
+                "Meilisearch",
+                "Search",
+                "Search API"
+            ],
+            "support": {
+                "issues": "https://www.drupal.org/project/issues/meilisearch",
+                "source": "https://git.drupalcode.org/project/meilisearch"
+            },
+            "transport-options": {
+                "symlink": true,
+                "relative": false
+            }
+        },
+        {
             "name": "drupal/nouislider_js",
             "version": "15.8.1",
             "source": {
@@ -3795,8 +3832,8 @@
                     "dev-1.0.x": "1.0.x-dev"
                 },
                 "drupal": {
-                    "version": "1.0.0-beta1+17-dev",
-                    "datestamp": "1792598255",
+                    "version": "1.0.0-beta1+20-dev",
+                    "datestamp": "1792936471",
                     "security-coverage": {
                         "status": "not-covered",
                         "message": "Project has not opted into security advisory coverage!"
@@ -5334,6 +5371,86 @@
                 "source": "https://github.com/mck89/peast/tree/v1.17.7"
             },
             "time": "2026-07-21T11:56:06+00:00"
+        },
+        {
+            "name": "meilisearch/meilisearch-php",
+            "version": "v1.17.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/meilisearch/meilisearch-php.git",
+                "reference": "7b698e3d19ec1399931e4d921d5c37d875212295"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/meilisearch/meilisearch-php/zipball/7b698e3d19ec1399931e4d921d5c37d875212295",
+                "reference": "7b698e3d19ec1399931e4d921d5c37d875212295",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "php": "^7.4 || ^8.0",
+                "php-http/discovery": "^1.7",
+                "psr/http-client": "^1.0",
+                "symfony/polyfill-php81": "^1.33"
+            },
+            "require-dev": {
+                "http-interop/http-factory-guzzle": "^1.2.0",
+                "php-cs-fixer/shim": "^3.59.3",
+                "phpstan/phpstan": "^2.0",
+                "phpstan/phpstan-deprecation-rules": "^2.0",
+                "phpstan/phpstan-phpunit": "^2.0",
+                "phpstan/phpstan-strict-rules": "^2.0",
+                "phpunit/phpunit": "^9.5 || ^10.5",
+                "symfony/http-client": "^5.4|^6.0|^7.0"
+            },
+            "suggest": {
+                "guzzlehttp/guzzle": "Use Guzzle ^7 as HTTP client",
+                "http-interop/http-factory-guzzle": "Factory for guzzlehttp/guzzle",
+                "symfony/http-client": "Use Symfony Http client"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "MeiliSearch\\": "src/",
+                    "Meilisearch\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Clémentine Urquizar",
+                    "email": "clementine@meilisearch.com"
+                },
+                {
+                    "name": "Bruno Casali",
+                    "email": "bruno@meilisearch.com"
+                },
+                {
+                    "name": "Laurent Cazanove",
+                    "email": "lau.cazanove@gmail.com"
+                },
+                {
+                    "name": "Tomas Norkūnas",
+                    "email": "norkunas.tom@gmail.com"
+                }
+            ],
+            "description": "PHP wrapper for the Meilisearch API",
+            "keywords": [
+                "api",
+                "client",
+                "instant",
+                "meilisearch",
+                "php",
+                "search"
+            ],
+            "support": {
+                "issues": "https://github.com/meilisearch/meilisearch-php/issues",
+                "source": "https://github.com/meilisearch/meilisearch-php/tree/v1.17.0"
+            },
+            "time": "2026-08-04T04:12:21+00:00"
         },
         {
             "name": "nette/schema",
@@ -16168,10 +16285,18 @@
             "time": "2026-10-05T23:14:19+00:00"
         }
     ],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "drupal/meilisearch",
+            "version": "dev-more-like-this-user-vectors",
+            "alias": "1.0.0-alpha2",
+            "alias_normalized": "1.0.0.0-alpha2"
+        }
+    ],
     "minimum-stability": "stable",
     "stability-flags": {
         "drupal/ai_provider_universal": 20,
+        "drupal/meilisearch": 20,
         "drupal/wallet_auth": 20,
         "drupal/x402_pay": 20
     },

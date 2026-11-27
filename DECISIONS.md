@@ -35,7 +35,10 @@
   (happy path, intentional errors, input sanitization), then implementation
   by subagents that may not touch the tests, then an audit. Target: release
   on Sunday 2026-11-29, together with the pending library and module tasks
-  that fit; what fails tests or the audit waits. Decidido por Leo
+  that fit. The release waits for A2A: if it is not ready on Sunday, it ships
+  when it is, never on a Friday. Decidido por Leo (2026-11-27): "no acepto tu
+  condicion, si no llegamos al domingo con a2a, la version sale cuando
+  terminemos, salvo que sea viernes como hoy". Decidido por Leo
   (2026-11-27): "me gustaria hacerlo ahora, creo que suma ya que la idea es
   hacer el sitio extremadamente amigable para agentes, cuanto mas formas
   soportemos, mejor, dejemos todo preparado para liberar la nueva version el

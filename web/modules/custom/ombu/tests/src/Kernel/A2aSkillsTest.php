@@ -171,7 +171,7 @@ final class A2aSkillsTest extends CommerceKernelTestBase {
     $offer = $task['status']['message']['metadata'][A2a::REQUIRED]['accepts'][0];
     $this->assertSame('5000', $offer['amount']);
     $this->assertSame((new Signer(self::SELLER_KEY))->address(), $offer['payTo']);
-    $this->assertStringEndsWith('/commerce_product/' . $check->id(), $task['status']['message']['metadata'][A2a::REQUIRED]['resource']['url']);
+    $this->assertStringEndsWith('/commerce_product/' . $check->id() . '/full', $task['status']['message']['metadata'][A2a::REQUIRED]['resource']['url']);
 
     $done = $this->pay($task)['result'];
     $this->assertSame('completed', $done['status']['state']);
@@ -198,6 +198,15 @@ final class A2aSkillsTest extends CommerceKernelTestBase {
     $this->listing('names', '0.01', TRUE);
     $this->assertSame(A2a::INVALID_PARAMS, $this->ask('ombu.names')['error']['code'] ?? NULL);
     $this->assertSame(A2a::INVALID_PARAMS, $this->ask('ombu.nope')['error']['code'] ?? NULL);
+  }
+
+  /**
+   * A new or retired listing changes the card: its cache knows listings.
+   */
+  public function testTheCardFollowsTheListings(): void {
+    $this->listing('ping', '0.02');
+    $response = $this->container->get('http_kernel')->handle(Request::create('/.well-known/agent-card.json'));
+    $this->assertContains('commerce_product_list', $response->getCacheableMetadata()->getCacheTags());
   }
 
 }

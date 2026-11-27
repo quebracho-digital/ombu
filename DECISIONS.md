@@ -66,6 +66,13 @@
   (2026-11-27): "sigue a rajatabla los requisitos de colaboracion con agentes
   AI de drupal, dentro de cada commit, indica que motor LLM se uso en cada
   commit y que agente lo reviso".
+- **Multicurrency prices: one amount per currency.** In the price field's
+  settings the seller ticks the currencies it takes and enters an amount for
+  each (1.00 USD and 0.92 EUR); the 402 offers one `accepts` per ticked
+  currency, and a per-entity override keeps an amount per currency too. No
+  exchange rate. EURC only on Arc mainnet (read on chain 2026-11-27: EIP-3009
+  and isBlacklisted present); Arc testnet's EURC could not be read, so it is
+  not offered. Decidido por Leo (2026-11-27), choosing "Un precio por moneda".
 
 ## 2026-11-25
 

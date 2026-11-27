@@ -35,6 +35,9 @@ final class A2aSkillsTest extends CommerceKernelTestBase {
   private const SELLER_KEY = '0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a';
   private const BUYER_KEY = '0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a';
 
+  /**
+   * {@inheritdoc}
+   */
   protected static $modules = [
     'commerce_product', 'commerce_order', 'commerce_cart', 'commerce_number_pattern',
     'state_machine', 'profile', 'entity_reference_revisions', 'comment', 'taxonomy',
@@ -70,10 +73,17 @@ final class A2aSkillsTest extends CommerceKernelTestBase {
       'key_provider_settings' => ['key_value' => self::SELLER_KEY],
     ])->save();
     $facilitator = $this->createMock(Facilitator::class);
-    $facilitator->method('verify')->willReturn(['isValid' => TRUE, 'payer' => '0x857b06519E91e3A54538791bDbb0E22373e36b66']);
-    $facilitator->method('settle')->willReturnCallback(function (array $payment, array $req): array {
+    $payer = '0x857b06519E91e3A54538791bDbb0E22373e36b66';
+    $facilitator->method('verify')->willReturn(['isValid' => TRUE, 'payer' => $payer]);
+    // Counts the settles and answers a settled payment.
+    $facilitator->method('settle')->willReturnCallback(function (array $payment, array $req) use ($payer): array {
       ++$this->settles;
-      return ['success' => TRUE, 'transaction' => '0x' . str_repeat('ab', 32), 'network' => $req['network'], 'payer' => '0x857b06519E91e3A54538791bDbb0E22373e36b66'];
+      return [
+        'success' => TRUE,
+        'transaction' => '0x' . str_repeat('ab', 32),
+        'network' => $req['network'],
+        'payer' => $payer,
+      ];
     });
     $facilitators = $this->createMock(Facilitators::class);
     $facilitators->method('for')->willReturn($facilitator);
@@ -110,7 +120,17 @@ final class A2aSkillsTest extends CommerceKernelTestBase {
    * A message/send with the x402 extension; returns the decoded answer.
    */
   private function send(array $message): array {
-    $request = Request::create('/a2a', 'POST', content: json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'message/send', 'params' => ['message' => $message + ['kind' => 'message', 'role' => 'user', 'messageId' => 'm-' . bin2hex(random_bytes(4))]]]));
+    $message += [
+      'kind' => 'message',
+      'role' => 'user',
+      'messageId' => 'm-' . bin2hex(random_bytes(4)),
+    ];
+    $request = Request::create('/a2a', 'POST', content: json_encode([
+      'jsonrpc' => '2.0',
+      'id' => 1,
+      'method' => 'message/send',
+      'params' => ['message' => $message],
+    ]));
     $request->headers->set('Content-Type', 'application/json');
     $request->headers->set('X-A2A-Extensions', A2a::EXTENSION_V02);
     return json_decode($this->container->get('http_kernel')->handle($request)->getContent(), TRUE);
@@ -140,7 +160,7 @@ final class A2aSkillsTest extends CommerceKernelTestBase {
   /**
    * Each service with a listing for sale is a skill; a retired one is not.
    */
-  public function testEachServiceForSaleIsASkill(): void {
+  public function testEachServiceForSaleIsSkill(): void {
     $this->listing('ping', '0.02');
     $this->listing('sellercheck', '0.005');
     $this->listing('names', '0.01', TRUE);
@@ -194,7 +214,7 @@ final class A2aSkillsTest extends CommerceKernelTestBase {
   /**
    * A service with no listing for sale is not a skill one can ask for.
    */
-  public function testAServiceWithoutAListingIsNotForSale(): void {
+  public function testServiceWithoutListingIsNotForSale(): void {
     $this->listing('names', '0.01', TRUE);
     $this->assertSame(A2a::INVALID_PARAMS, $this->ask('ombu.names')['error']['code'] ?? NULL);
     $this->assertSame(A2a::INVALID_PARAMS, $this->ask('ombu.nope')['error']['code'] ?? NULL);

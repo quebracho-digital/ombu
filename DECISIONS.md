@@ -43,6 +43,17 @@
   hacer el sitio extremadamente amigable para agentes, cuanto mas formas
   soportemos, mejor, dejemos todo preparado para liberar la nueva version el
   domingo".
+- **A2A scope for this release.** Both A2A 0.3 (what the x402 extension
+  speaks: `message/send`, `kind`) and 1.0 (`SendMessage`, `TASK_STATE_*`),
+  chosen by `A2A-Version`, both extension headers and the v0.1 and v0.2
+  URIs. Payments in x402 v2 only; v1 (what today's Python client sends) goes
+  to the roadmap until a real buyer asks. No third-party A2A SDK: the PHP ones
+  are too young for a payments library. Also in the release: safe replay
+  (header allowlist, state bound to method and route), x402_pay on lib 0.6
+  with the old APIs deprecated, the charge hardening findings of 2026-11-02,
+  and multicurrency (EURC on Arc). Decidido por Leo (2026-11-27), answering
+  the options: "0.3 y 1.0", "v2 ahora, v1 despues", and all four pending
+  tasks.
 
 ## 2026-11-25
 

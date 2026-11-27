@@ -54,6 +54,18 @@
   and multicurrency (EURC on Arc). Decidido por Leo (2026-11-27), answering
   the options: "0.3 y 1.0", "v2 ahora, v1 despues", and all four pending
   tasks.
+- **Every commit says which model wrote it and who reviewed it.** drupal.org's
+  AI policy (updated 2026-10-20) requires an `AI-Generated: Yes (...)` line at
+  the end of MR descriptions, issue summaries and comments, and does not cover
+  commits. We go further: every commit of ombu, x402_pay and quebracho/x402
+  ends with
+  `AI-Generated: Yes (<model> wrote <what>; via Claude Code)`,
+  `Reviewed-By: <model> (<agent>, <what it checked>)`, and one
+  `Co-Authored-By` per model. MRs and issues carry the same disclosure line,
+  written by Leo, and the code is code Leo can explain. Decidido por Leo
+  (2026-11-27): "sigue a rajatabla los requisitos de colaboracion con agentes
+  AI de drupal, dentro de cada commit, indica que motor LLM se uso en cada
+  commit y que agente lo reviso".
 
 ## 2026-11-25
 

@@ -26,6 +26,21 @@
 6. **Leo decides** scope, releases, and what is published (pushes to this
    public repo, drupal.org). Claude proposes, with a recommendation.
 
+## 2026-11-27
+
+- **A2A, now, in three layers.** The A2A transport with its x402 extension
+  goes into `quebracho/x402` (seller middleware and paying client, beside
+  HTTP and MCP), a `x402_pay` submodule serves the agent card and the
+  endpoint, and Ombú only configures the skills it announces. Tests first
+  (happy path, intentional errors, input sanitization), then implementation
+  by subagents that may not touch the tests, then an audit. Target: release
+  on Sunday 2026-11-29, together with the pending library and module tasks
+  that fit; what fails tests or the audit waits. Decidido por Leo
+  (2026-11-27): "me gustaria hacerlo ahora, creo que suma ya que la idea es
+  hacer el sitio extremadamente amigable para agentes, cuanto mas formas
+  soportemos, mejor, dejemos todo preparado para liberar la nueva version el
+  domingo".
+
 ## 2026-11-25
 
 ### The deploy of f425492: A2UI, the seller check, imports on Feeds, core 11.4.14

@@ -2,6 +2,13 @@
 
 Para arrancar una sesión nueva con contexto limpio. Leer en este orden: este archivo, `DECISIONS.md` (sección 2026-11-25, de arriba abajo), `README.md` y `deploy/RESTORE.md`. Memoria de la sesión anterior: `~/.claude/projects/-home-leo-Proyects-ombu/memory/` (`deploy-only-git-pull`, `ser5-deploy-gotchas`, `a2ui-spike`, `ddev-test-and-paid-urls`).
 
+## A2A + release (2026-11-27, todo commiteado en local, nada pusheado)
+- **quebracho/x402** rama `feat/a2a` (worktrees `../x402-lib-a2a` y `../x402-lib-replay` ya no hacen falta): A2A vendedor y comprador, replay seguro, EURC en Arc mainnet, arreglo del bug de entrega tardía de cobros upfront (afecta a 0.6 publicada). 2857 tests verdes; cuatro rondas de auditoría x402, cada hallazgo con test. Falta: push, merge y tag 0.7.0 (OK de Leo).
+- **x402_pay** rama `feat/a2a-eurc-hardening` (sale de `markdownify-coexistence`): multimoneda, barrido EURC, límites del reconciliador, submódulo `x402_pay_a2a` con proveedores de skills, update 10010/10011 (10011 corrido OK sobre la base dev de Ombú). Falta: requerir quebracho/x402 ^0.7 en composer.json cuando exista, push, beta (OK de Leo).
+- **Ombú** `1c0d6db`: skills A2A por servicio (`ListingSkills`), `x402_pay_a2a` habilitado en config/sync. composer.json todavía fija x402_pay beta5 y quebracho/x402 ^0.5.1: se mueve al publicar.
+- **Dev de Ombú tiene copias sin publicar** en `web/modules/contrib/x402_pay` y `vendor/quebracho/x402` (no versionados) y ya corrió updb 10009-10011. Backup previo: scratchpad de la sesión, `ombu-dev-before-a2a.sql.gz`. Un `composer install` los pisa.
+- Regla de Leo: el release sale cuando A2A esté listo, nunca un viernes. Cada commit lleva AI-Generated / Reviewed-By / Co-Authored-By.
+
 ## Reglas de Leo que no se negocian
 - **El deploy a SER5 es commit, push, `git pull`, y solo después de que Leo diga "deploya"** (`scripts/deploy-ser5.sh`). Nunca scp, rsync, `docker cp` ni editar a mano en SER5 para llevar algo de Ombú (el hook `.claude/hooks/ser5-guard.sh` lo bloquea; scp y rsync para otras tareas siguen libres). El 25/11 lo rompí con el bloqueo de Apache y Leo se enojó: no repetirlo, ni siquiera por urgencia.
 - Commits locales sin pedir permiso, con rutas explícitas (nunca `git add -A`); push y tags solo con su OK.

@@ -209,4 +209,29 @@ final class A2aSkillsTest extends CommerceKernelTestBase {
     $this->assertContains('commerce_product_list', $response->getCacheableMetadata()->getCacheTags());
   }
 
+  /**
+   * Retiring the only listing of a service takes its skill off the card.
+   *
+   * Two requests in one process, as a long-running worker serves them:
+   * nothing kept from the first may survive into the second.
+   */
+  public function testRetiringTheListingRemovesTheSkill(): void {
+    $listing = $this->listing('ping', '0.02');
+    $this->assertArrayHasKey('ombu.ping', $this->skills());
+    $listing->set('field_retired', TRUE)->save();
+    $this->assertArrayNotHasKey('ombu.ping', $this->skills());
+    $this->assertSame(A2a::INVALID_PARAMS, $this->ask('ombu.ping')['error']['code'] ?? NULL);
+  }
+
+  /**
+   * The card is the same for every visitor: it lists published listings.
+   */
+  public function testTheCardDoesNotDependOnTheVisitor(): void {
+    $this->listing('ping', '0.02');
+    $response = $this->container->get('http_kernel')->handle(Request::create('/.well-known/agent-card.json'));
+    $contexts = $response->getCacheableMetadata()->getCacheContexts();
+    $this->assertNotContains('user', $contexts);
+    $this->assertNotContains('user.permissions', $contexts);
+  }
+
 }

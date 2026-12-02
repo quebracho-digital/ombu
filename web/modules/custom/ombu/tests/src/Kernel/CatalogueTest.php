@@ -7,8 +7,8 @@ namespace Drupal\Tests\ombu\Kernel;
 use Mcp\Exception\ToolCallException;
 use Mcp\Server\ClientGateway;
 use Drupal\commerce_product\Entity\Product;
-use Drupal\ombu\Controller\CatalogueController;
 use Drupal\Core\Cache\CacheableResponse;
+use Drupal\ombu\Controller\CatalogueController;
 use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AnonymousUserSession;
@@ -22,6 +22,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Drupal\ombu\Mcp\McpGuide;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
@@ -291,87 +292,6 @@ final class CatalogueTest extends CommerceKernelTestBase {
   }
 
   /**
-   * Tests that the sitemap lists the public listings, once.
-   */
-  public function testTheSitemapListsEveryPublicListingOnce(): void {
-    $hidden = Product::create(['type' => 'listing', 'title' => 'Draft', 'stores' => [$this->store], 'status' => FALSE]);
-    $hidden->save();
-    $gone = \Drupal::entityTypeManager()->getStorage('commerce_product')->loadByProperties(['title' => 'Gone']);
-    $gone = (int) reset($gone)->id();
-    $gas = \Drupal::entityTypeManager()->getStorage('commerce_product')->loadByProperties(['title' => 'Gas']);
-    $gas = reset($gas);
-
-    $response = $this->container->get('http_kernel')->handle(Request::create('/sitemap.xml'));
-    $this->assertSame(200, $response->getStatusCode());
-    $this->assertStringStartsWith('application/xml', $response->headers->get('Content-Type'));
-    $xml = simplexml_load_string($response->getContent());
-    $this->assertNotFalse($xml);
-    $xml->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
-    $xml->registerXPathNamespace('x', 'http://www.w3.org/1999/xhtml');
-    $locs = array_map('strval', $xml->xpath('//s:url/s:loc'));
-    $this->assertSame($locs, array_values(array_unique($locs)));
-    // The three published, not retired; neither the retired nor the draft.
-    $listings = array_values(array_filter($locs, fn($loc) => preg_match('#/product/\d+$#', $loc)));
-    $this->assertCount(3, $listings);
-    $this->assertContains(rtrim($gas->toUrl('canonical', ['absolute' => TRUE])->toString(), '/'), $listings);
-    $this->assertNotContains("http://localhost/product/$gone", $listings);
-    $this->assertNotContains('http://localhost/product/' . $hidden->id(), $listings);
-    // The market's own pages.
-    $this->assertContains('http://localhost/market', $locs);
-    $this->assertContains(CatalogueController::marketMd(), $locs);
-    $this->assertContains('http://localhost/market.json', $locs);
-    // Each listing: when it changed, and its markdown.
-    $this->assertCount(3, $xml->xpath('//s:url/s:lastmod'));
-    $alternates = array_map(fn($a) => (string) $a['href'], $xml->xpath('//s:url/x:link[@rel="alternate"][@type="text/markdown"]'));
-    $this->assertCount(3, $alternates);
-    foreach ($alternates as $alternate) {
-      $this->assertStringEndsWith('.md', $alternate);
-      $this->assertContains(substr($alternate, 0, -3), $listings);
-    }
-    $this->assertMatchesRegularExpression('#^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00$#', (string) $xml->xpath('//s:url/s:lastmod')[0]);
-    // The same for everyone, kept until a listing changes.
-    $this->assertInstanceOf(CacheableResponse::class, $response);
-    $this->assertContains('commerce_product_list', $response->getCacheableMetadata()->getCacheTags());
-    // Nothing about who asks: no user, no session, no cookie.
-    $this->assertSame([], array_diff($response->getCacheableMetadata()->getCacheContexts(), ['url.site']));
-    $this->assertSame(3600, $response->getCacheableMetadata()->getCacheMaxAge());
-  }
-
-  /**
-   * Tests that a big sitemap is an index of files that hold each listing once.
-   */
-  public function testABigSitemapIsAnIndexOfFiles(): void {
-    for ($i = 0; $i < 12; $i++) {
-      $this->listing("More $i", 'Infrastructure', 'Example', ['vanilla'], 'eip155:8453');
-    }
-    $this->config('ombu.crawler')->set('sitemap_chunk', 10)->save();
-    $kernel = $this->container->get('http_kernel');
-    $index = simplexml_load_string($kernel->handle(Request::create('/sitemap.xml'))->getContent());
-    $this->assertSame('sitemapindex', $index->getName());
-    $files = [];
-    foreach ($index->sitemap as $sitemap) {
-      $files[] = (string) $sitemap->loc;
-    }
-    $this->assertGreaterThan(1, count($files));
-    $all = [];
-    foreach ($files as $file) {
-      $response = $kernel->handle(Request::create(parse_url($file, PHP_URL_PATH)));
-      $this->assertSame(200, $response->getStatusCode(), $file . ' ' . substr((string) $response->getContent(), 0, 300));
-      $set = simplexml_load_string($response->getContent());
-      $this->assertLessThanOrEqual(10, count($set->url), $file);
-      foreach ($set->url as $url) {
-        $all[] = (string) $url->loc;
-      }
-    }
-    $this->assertSame($all, array_values(array_unique($all)), 'Nothing twice.');
-    $this->assertCount(15, array_filter($all, fn($loc) => preg_match('#/product/\d+$#', $loc)), 'The 15 public listings, 3 + 12.');
-    $this->assertContains('http://localhost/market', $all);
-    // Past the last file: nothing.
-    $past = $kernel->handle(Request::create('/sitemap/' . (count($files) + 1) . '.xml'));
-    $this->assertSame(404, $past->getStatusCode());
-  }
-
-  /**
    * The markdown of a GET, with its response.
    */
   private function markdown(string $path, array $headers = []): string {
@@ -469,6 +389,133 @@ final class CatalogueTest extends CommerceKernelTestBase {
       $subscriber->onResponse(new ResponseEvent($this->container->get('http_kernel'), $request, HttpKernelInterface::MAIN_REQUEST, $response));
       $this->assertSame($robots, $response->headers->get('X-Robots-Tag'), $path);
     }
+  }
+
+  /**
+   * Tests that the sitemap lists the public listings, once.
+   */
+  public function testTheSitemapListsEveryPublicListingOnce(): void {
+    $hidden = Product::create(['type' => 'listing', 'title' => 'Draft', 'stores' => [$this->store], 'status' => FALSE]);
+    $hidden->save();
+    $gone = \Drupal::entityTypeManager()->getStorage('commerce_product')->loadByProperties(['title' => 'Gone']);
+    $gone = (int) reset($gone)->id();
+    $gas = \Drupal::entityTypeManager()->getStorage('commerce_product')->loadByProperties(['title' => 'Gas']);
+    $gas = reset($gas);
+
+    $response = $this->container->get('http_kernel')->handle(Request::create('/sitemap.xml'));
+    $this->assertSame(200, $response->getStatusCode());
+    $this->assertStringStartsWith('application/xml', $response->headers->get('Content-Type'));
+    $xml = simplexml_load_string($response->getContent());
+    $this->assertNotFalse($xml);
+    $xml->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+    $xml->registerXPathNamespace('x', 'http://www.w3.org/1999/xhtml');
+    $locs = array_map('strval', $xml->xpath('//s:url/s:loc'));
+    $this->assertSame($locs, array_values(array_unique($locs)));
+    // The three published, not retired; neither the retired nor the draft.
+    $listings = array_values(array_filter($locs, fn($loc) => preg_match('#/product/\d+$#', $loc)));
+    $this->assertCount(3, $listings);
+    $this->assertContains(rtrim($gas->toUrl('canonical', ['absolute' => TRUE])->toString(), '/'), $listings);
+    $this->assertNotContains("http://localhost/product/$gone", $listings);
+    $this->assertNotContains('http://localhost/product/' . $hidden->id(), $listings);
+    // The market's own pages.
+    $this->assertContains('http://localhost/market', $locs);
+    $this->assertContains(CatalogueController::marketMd(), $locs);
+    $this->assertContains('http://localhost/market.json', $locs);
+    // Each listing: when it changed, and its markdown.
+    $this->assertCount(3, $xml->xpath('//s:url/s:lastmod'));
+    $alternates = array_map(fn($a) => (string) $a['href'], $xml->xpath('//s:url/x:link[@rel="alternate"][@type="text/markdown"]'));
+    $this->assertCount(3, $alternates);
+    foreach ($alternates as $alternate) {
+      $this->assertStringEndsWith('.md', $alternate);
+      $this->assertContains(substr($alternate, 0, -3), $listings);
+    }
+    $this->assertMatchesRegularExpression('#^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00$#', (string) $xml->xpath('//s:url/s:lastmod')[0]);
+    // The same for everyone, kept until a listing changes.
+    $this->assertInstanceOf(CacheableResponse::class, $response);
+    $this->assertContains('commerce_product_list', $response->getCacheableMetadata()->getCacheTags());
+    // Nothing about who asks: no user, no session, no cookie.
+    $this->assertSame([], array_diff($response->getCacheableMetadata()->getCacheContexts(), ['url.site']));
+    $this->assertSame(3600, $response->getCacheableMetadata()->getCacheMaxAge());
+  }
+
+  /**
+   * Tests that a big sitemap is an index of files that hold each listing once.
+   */
+  public function testABigSitemapIsAnIndexOfFiles(): void {
+    for ($i = 0; $i < 12; $i++) {
+      $this->listing("More $i", 'Infrastructure', 'Example', ['vanilla'], 'eip155:8453');
+    }
+    $this->config('ombu.crawler')->set('sitemap_chunk', 10)->save();
+    $kernel = $this->container->get('http_kernel');
+    $index = simplexml_load_string($kernel->handle(Request::create('/sitemap.xml'))->getContent());
+    $this->assertSame('sitemapindex', $index->getName());
+    $files = [];
+    foreach ($index->sitemap as $sitemap) {
+      $files[] = (string) $sitemap->loc;
+    }
+    $this->assertGreaterThan(1, count($files));
+    $all = [];
+    foreach ($files as $file) {
+      $response = $kernel->handle(Request::create(parse_url($file, PHP_URL_PATH)));
+      $this->assertSame(200, $response->getStatusCode(), $file . ' ' . substr((string) $response->getContent(), 0, 300));
+      $set = simplexml_load_string($response->getContent());
+      $this->assertLessThanOrEqual(10, count($set->url), $file);
+      foreach ($set->url as $url) {
+        $all[] = (string) $url->loc;
+      }
+    }
+    $this->assertSame($all, array_values(array_unique($all)), 'Nothing twice.');
+    $this->assertCount(15, array_filter($all, fn($loc) => preg_match('#/product/\d+$#', $loc)), 'The 15 public listings, 3 + 12.');
+    $this->assertContains('http://localhost/market', $all);
+    // Past the last file: nothing.
+    $past = $kernel->handle(Request::create('/sitemap/' . (count($files) + 1) . '.xml'));
+    $this->assertSame(404, $past->getStatusCode());
+  }
+
+  /**
+   * Tests that a crawler walking the filters is asked to wait.
+   */
+  public function testACrawlerWalkingTheFiltersIsAskedToWait(): void {
+    $this->config('ombu.crawler')->set('limit', 3)->set('window', 60)->save();
+    $kernel = $this->container->get('http_kernel');
+    // The market as markdown, as the crawler asks for it ("Accept" here: the
+    // environment's x402_pay does not route ".md" to the market).
+    $ask = function (string $path, string $agent, array $headers = []) use ($kernel): Response {
+      $request = Request::create($path);
+      $request->headers->set('User-Agent', $agent);
+      $request->headers->add($headers + ['Accept' => 'text/markdown']);
+      return $kernel->handle($request);
+    };
+    $crawler = 'Mozilla/5.0 (compatible; ElevenlabsCrawler/1.0; +https://elevenlabs.io/docs)';
+    foreach ([1, 2, 3] as $n) {
+      $this->assertSame(200, $ask('/market?category=Infrastructure&n=' . $n, $crawler)->getStatusCode());
+    }
+    $response = $ask('/market?category=Infrastructure', $crawler);
+    $this->assertSame(429, $response->getStatusCode());
+    $this->assertSame('60', $response->headers->get('Retry-After'));
+    $this->assertStringStartsWith('text/markdown', $response->headers->get('Content-Type'));
+    $this->assertStringContainsString('/sitemap.xml', $response->getContent());
+    $this->assertStringContainsString('/market.md?offset=N', $response->getContent());
+    // Whichever way it asks: .md, .json, or the market as markdown.
+    $this->assertSame(429, $ask('/market.md?search=Gas', $crawler)->getStatusCode());
+    $this->assertSame(429, $ask('/market.json?search=Gas', $crawler)->getStatusCode());
+    // Not another crawler's turn, nor a browser's, nor the market as it is.
+    $this->assertSame(200, $ask('/market?category=Infrastructure', 'OtherBot/2.0 (+https://example.com)')->getStatusCode());
+    $this->assertSame(200, $ask('/market?category=Infrastructure', 'Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0')->getStatusCode());
+    $this->assertSame(200, $ask('/market', $crawler)->getStatusCode());
+    $this->assertSame(200, $ask('/market?offset=1&limit=1', $crawler)->getStatusCode());
+    $this->assertSame(200, $ask('/market.json', $crawler)->getStatusCode());
+    // People's /market is not a machine's read of it: not counted, not stopped.
+    $request = Request::create('/market?category=Infrastructure');
+    $request->headers->set('User-Agent', $crawler);
+    $request->headers->set('Accept', 'text/html');
+    $event = new RequestEvent($kernel, $request, HttpKernelInterface::MAIN_REQUEST);
+    $this->container->get('ombu.crawler_throttle_subscriber')->onRequest($event);
+    $this->assertFalse($event->hasResponse());
+    // What brings a payment is never turned away.
+    $this->assertSame(200, $ask('/market?category=Infrastructure', $crawler, [PaymentHeaders::SIGNATURE => 'x'])->getStatusCode());
+    // Without a user agent there is nobody to count.
+    $this->assertSame(200, $ask('/market?category=Infrastructure', '')->getStatusCode());
   }
 
   /**

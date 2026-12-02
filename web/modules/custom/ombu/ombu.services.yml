@@ -73,6 +73,11 @@ services:
     arguments: ['@class_resolver']
     tags:
       - { name: event_subscriber }
+  ombu.crawler_throttle_subscriber:
+    class: Drupal\ombu\EventSubscriber\CrawlerThrottleSubscriber
+    arguments: ['@flood', '@config.factory']
+    tags:
+      - { name: event_subscriber }
   ombu.wallet_only_route_subscriber:
     class: Drupal\ombu\EventSubscriber\WalletOnlyRouteSubscriber
     tags:

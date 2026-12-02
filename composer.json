@@ -86,6 +86,11 @@
         "drupal-scaffold": {
             "locations": {
                 "web-root": "web/"
+            },
+            "file-mapping": {
+                "[web-root]/robots.txt": {
+                    "append": "scaffold/robots-additions.txt"
+                }
             }
         },
         "installer-paths": {

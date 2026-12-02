@@ -149,3 +149,20 @@ plugin.plugin_configuration.facets_processor.ombu_activity_label:
   type: mapping
   label: 'Activity names (no settings)'
   mapping: {  }
+
+ombu.crawler:
+  type: config_object
+  label: 'Crawlers'
+  mapping:
+    limit:
+      type: integer
+      label: 'Filtered market requests one crawler may make in a window'
+    window:
+      type: integer
+      label: 'The window, in seconds'
+    pattern:
+      type: string
+      label: 'A regular expression: the user agents counted as crawlers'
+    sitemap_chunk:
+      type: integer
+      label: 'URLs in one sitemap file'

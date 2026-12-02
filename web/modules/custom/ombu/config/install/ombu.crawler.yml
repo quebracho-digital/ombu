@@ -1,0 +1,7 @@
+# Crawlers: how many filtered market requests one of them may make before it
+# is asked to wait (CrawlerThrottleSubscriber), and how many URLs a sitemap
+# file holds (SitemapController).
+limit: 20
+window: 60
+pattern: '/bot|crawler|spider/i'
+sitemap_chunk: 10000

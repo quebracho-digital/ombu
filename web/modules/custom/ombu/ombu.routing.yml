@@ -141,3 +141,23 @@ ombu.a2ui_render:
     _permission: 'access content'
   options:
     no_cache: TRUE
+
+# What crawlers read to find every listing once, without walking the filters.
+ombu.sitemap:
+  path: '/sitemap.xml'
+  defaults:
+    _controller: '\Drupal\ombu\Controller\SitemapController::index'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+
+# A parameter has to be a whole part of the path (Drupal finds routes by
+# their parts), so the files are /sitemap/1.xml, not /sitemap-1.xml.
+ombu.sitemap_page:
+  path: '/sitemap/{file}'
+  defaults:
+    _controller: '\Drupal\ombu\Controller\SitemapController::page'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+    file: '[1-9]\d*\.xml'

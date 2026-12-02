@@ -1,0 +1,4 @@
+
+# Ombú: every listing, once, without walking the market's filters. (Added by
+# composer's scaffold, from scaffold/robots-additions.txt.)
+Sitemap: https://ombu.quebracho.digital/sitemap.xml

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "11e56e6e1afdcd6ef2fa8559cbd67852",
+    "content-hash": "43a7ecd718a5f88c4c152645220200cf",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -4041,17 +4041,17 @@
         },
         {
             "name": "drupal/x402_pay",
-            "version": "1.0.0-beta5",
+            "version": "1.0.0-rc1",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/x402_pay.git",
-                "reference": "1.0.0-beta5"
+                "reference": "1.0.0-rc1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/x402_pay-1.0.0-beta5.zip",
-                "reference": "1.0.0-beta5",
-                "shasum": "f56a950150f673050a433e83460028bcf50c424f"
+                "url": "https://ftp.drupal.org/files/projects/x402_pay-1.0.0-rc1.zip",
+                "reference": "1.0.0-rc1",
+                "shasum": "9dd9e5a9e295f83db5b2c12324328cf435300be0"
             },
             "require": {
                 "drupal/core": "^11.1 || ^12",
@@ -4061,7 +4061,7 @@
                 "guzzlehttp/psr7": "^2.6",
                 "league/html-to-markdown": "^5.1",
                 "php": "^8.3",
-                "quebracho/x402": "^0.5.1",
+                "quebracho/x402": "^0.7.1",
                 "symfony/psr-http-message-bridge": "^6.4 || ^7.0"
             },
             "require-dev": {
@@ -4070,8 +4070,8 @@
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "1.0.0-beta5",
-                    "datestamp": "1794782649",
+                    "version": "1.0.0-rc1",
+                    "datestamp": "1796226699",
                     "security-coverage": {
                         "status": "not-covered",
                         "message": "Project has not opted into security advisory coverage!"
@@ -4096,7 +4096,8 @@
             ],
             "support": {
                 "source": "https://git.drupalcode.org/project/x402_pay"
-            }
+            },
+            "published-time": "2026-12-02T15:51:17+00:00"
         },
         {
             "name": "drush/drush",
@@ -8223,16 +8224,16 @@
         },
         {
             "name": "quebracho/x402",
-            "version": "v0.5.1",
+            "version": "v0.7.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/quebracho-digital/x402.git",
-                "reference": "592f1e6473e63180f65753e196935a81b4708f8e"
+                "reference": "aa6239b5351145ec722fa293b3e6586773f60a25"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/quebracho-digital/x402/zipball/592f1e6473e63180f65753e196935a81b4708f8e",
-                "reference": "592f1e6473e63180f65753e196935a81b4708f8e",
+                "url": "https://api.github.com/repos/quebracho-digital/x402/zipball/aa6239b5351145ec722fa293b3e6586773f60a25",
+                "reference": "aa6239b5351145ec722fa293b3e6586773f60a25",
                 "shasum": ""
             },
             "require": {
@@ -8278,9 +8279,10 @@
             "description": "x402 payments for PHP: EIP-712/EIP-3009 signing, PSR-15 middleware and PSR-18 paying client.",
             "support": {
                 "issues": "https://github.com/quebracho-digital/x402/issues",
-                "source": "https://github.com/quebracho-digital/x402/tree/v0.5.1"
+                "source": "https://github.com/quebracho-digital/x402/tree/v0.7.1"
             },
-            "time": "2026-11-15T17:52:57+00:00"
+            "time": "2026-11-29T13:34:12+00:00",
+            "published-time": "2026-11-29T13:34:17+00:00"
         },
         {
             "name": "ralouphie/getallheaders",
@@ -17577,7 +17579,7 @@
         "drupal/ai_provider_universal": 20,
         "drupal/mcp_server": 10,
         "drupal/wallet_auth": 20,
-        "drupal/x402_pay": 10,
+        "drupal/x402_pay": 5,
         "quebracho/quebracho_meilisearch": 20
     },
     "prefer-stable": true,

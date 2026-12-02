@@ -95,6 +95,19 @@ services, and its service is bought at its x402 URL. The market answers
 `/market.md` too: the same search and query string as `/market` and
 `/market.json`, each listing linked, the filters as links.
 
+### Crawlers
+
+A crawler should read each listing once. `/sitemap.xml` lists every public
+listing (and the market's own pages), and `robots.txt` points to it. A
+filtered `/market.md` lists no more filters (each would add to the last, and a
+crawler could walk every combination for ever), names the whole market as its
+canonical address and says `noindex, follow`; the unfiltered market links each
+filter on its own. Every view opens with how to read Ombú efficiently, and
+`/llms.txt` has a "How to crawl Ombú" section. A client whose user agent says
+bot, crawler or spider that asks for filtered views too often is answered
+`429` with `Retry-After` (`ombu.crawler`); the second line of defence, in
+front of the site, is in `deploy/CRAWLERS.md`.
+
 ## MCP for agents
 
 `POST /mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server (Streamable HTTP, no sign-in), from the contrib `drupal/mcp_server` and the official `mcp/sdk`. Three tools:

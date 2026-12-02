@@ -763,3 +763,14 @@ function ombu_update_10041(): string {
   }
   return $added ? 'Added the sources: ' . implode(', ', $added) . '.' : 'Every source was already a value.';
 }
+
+/**
+ * /llms.txt says how to crawl Ombú: by the sitemap, not by the filters.
+ *
+ * The text is the module's llms.txt.md, written to config; config/sync
+ * carries the same text, so a deploy's config import keeps it.
+ */
+function ombu_update_10042(): void {
+  _ombu_llms_txt();
+}
+

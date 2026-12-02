@@ -164,12 +164,9 @@ final class CatalogueController implements ContainerInjectionInterface {
       }
     }
     $response = new Response(implode("\n", $out) . "\n", 200, ['Content-Type' => 'text/markdown; charset=utf-8']);
+    // Only canonical, no noindex: a noindex on a page that names another as
+    // canonical is a conflicting signal (DECISIONS.md, 2026-12-02).
     $response->headers->set('Link', '<' . self::canonicalMd($query) . '>; rel="canonical"');
-    if ($filtered) {
-      // Keep the combinations out of search indexes, but let a crawler follow
-      // from them to the listings.
-      $response->headers->set('X-Robots-Tag', 'noindex, follow');
-    }
     return $response;
   }
 

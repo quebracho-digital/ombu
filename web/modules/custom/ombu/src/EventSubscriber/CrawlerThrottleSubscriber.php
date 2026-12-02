@@ -7,10 +7,10 @@ namespace Drupal\ombu\EventSubscriber;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Flood\FloodInterface;
 use Drupal\Core\Url;
+use Psr\Log\LoggerInterface;
 use Drupal\ombu\Controller\CatalogueController;
 use Drupal\x402_pay\PaymentHeaders;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
@@ -49,6 +49,7 @@ final class CrawlerThrottleSubscriber implements EventSubscriberInterface {
   public function __construct(
     private readonly FloodInterface $flood,
     private readonly ConfigFactoryInterface $configFactory,
+    private readonly LoggerInterface $logger,
   ) {}
 
   /**
@@ -64,7 +65,7 @@ final class CrawlerThrottleSubscriber implements EventSubscriberInterface {
    */
   public function onRequest(RequestEvent $event): void {
     $request = $event->getRequest();
-    if (!$event->isMainRequest() || !$request->isMethodSafe() || !preg_match(self::PATH, $request->getPathInfo(), $path)
+    if (!$event->isMainRequest() || !($request->isMethod('GET') || $request->isMethod('HEAD')) || !preg_match(self::PATH, $request->getPathInfo(), $path)
       || $request->headers->has(PaymentHeaders::SIGNATURE) || !CatalogueController::isFiltered($request->query->all())) {
       return;
     }
@@ -74,38 +75,74 @@ final class CrawlerThrottleSubscriber implements EventSubscriberInterface {
     }
     $config = $this->configFactory->get('ombu.crawler');
     $agent = (string) $request->headers->get('User-Agent');
-    if ($agent === '' || !@preg_match((string) ($config->get('pattern') ?? '/bot|crawler|spider/i'), $agent)) {
+    if ($agent === '' || !$this->isCrawler((string) ($config->get('pattern') ?? '/bot|crawler|spider/i'), $agent)) {
       return;
     }
-    $limit = (int) ($config->get('limit') ?? 20);
+    $limit = max(1, (int) ($config->get('limit') ?? 20));
     $window = max(1, (int) ($config->get('window') ?? 60));
     $who = self::who($agent);
+    // Only a request let through leaves a row: a refused one costs nothing
+    // to keep refusing, and a client cannot fill the flood table with them.
     if ($this->flood->isAllowed('ombu.crawler', $limit, $window, $who)) {
       $this->flood->register('ombu.crawler', $window, $who);
       return;
     }
-    $event->setResponse($this->answer($request, $window));
+    $event->setResponse($this->answer($window));
   }
 
   /**
-   * The crawler's name: its user agent without versions and contact links.
+   * Whether the user agent matches the pattern of ombu.crawler.
+   *
+   * A pattern that is not a regular expression would turn the throttle off
+   * without a word: it is logged as a warning, once an hour, and nothing is
+   * throttled.
+   */
+  private function isCrawler(string $pattern, string $agent): bool {
+    // A pattern that is not valid makes PHP warn: that is the news, and it is
+    // logged here rather than shown to the visitor.
+    set_error_handler(static fn() => TRUE);
+    try {
+      $matched = preg_match($pattern, $agent);
+    }
+    finally {
+      restore_error_handler();
+    }
+    if ($matched === FALSE) {
+      static $logged = 0;
+      if ($logged < time() - 3600) {
+        $logged = time();
+        $this->logger->warning('The pattern of ombu.crawler is not a valid regular expression: crawlers are not throttled.');
+      }
+      return FALSE;
+    }
+    return $matched === 1;
+  }
+
+  /**
+   * The crawler's name: the word of its user agent that says it is one.
+   *
+   * Most crawlers begin "Mozilla/5.0 (compatible; Name/1.0; ...)": the name
+   * is what tells them apart, so each one has its own share. A user agent
+   * without such a word is counted by a hash of the whole of it.
    */
   private static function who(string $agent): string {
-    return strtolower(substr(preg_replace('#[/;(].*$#s', '', trim($agent)) ?: $agent, 0, 60));
+    if (preg_match('/[\w.-]*(?:bot|crawler|spider)[\w.-]*/i', $agent, $m)) {
+      return strtolower(substr($m[0], 0, 40));
+    }
+    return 'ua-' . substr(sha1($agent), 0, 16);
   }
 
   /**
    * One line of markdown: what happened and where to read it all.
    */
-  private function answer(Request $request, int $window): Response {
+  private function answer(int $window): Response {
     $sitemap = Url::fromRoute('ombu.sitemap', [], ['absolute' => TRUE])->toString();
     $market = CatalogueController::marketMd();
-    $response = new Response("Too many filtered requests from this crawler; try again in $window seconds. Every listing is in the sitemap ($sitemap), and the whole market pages with $market?offset=N: no filters needed.\n", 429, [
+    return new Response("Too many filtered requests from this crawler; try again in $window seconds. Every listing is in the sitemap ($sitemap), and the whole market pages with $market?offset=N: no filters needed.\n", 429, [
       'Content-Type' => 'text/markdown; charset=utf-8',
       'Retry-After' => (string) $window,
       'Cache-Control' => 'no-store',
     ]);
-    return $response;
   }
 
 }

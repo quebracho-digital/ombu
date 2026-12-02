@@ -9,6 +9,8 @@ use Mcp\Server\ClientGateway;
 use Drupal\commerce_product\Entity\Product;
 use Drupal\Core\Cache\CacheableResponse;
 use Drupal\ombu\Controller\CatalogueController;
+use Drupal\ombu\EventSubscriber\CrawlerThrottleSubscriber;
+use Drupal\path_alias\Entity\PathAlias;
 use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Session\AnonymousUserSession;
@@ -326,7 +328,8 @@ final class CatalogueTest extends CommerceKernelTestBase {
       // The only way out is the whole market.
       $this->assertMatchesRegularExpression('#All the listings, with no filter: http\S*/market\.md$#m', $md, $path);
       $this->assertSame('<' . CatalogueController::marketMd() . '>; rel="canonical"', $response->headers->get('Link'), $path);
-      $this->assertSame('noindex, follow', $response->headers->get('X-Robots-Tag'), $path);
+      // Canonical and no noindex: they would contradict each other.
+      $this->assertNull($response->headers->get('X-Robots-Tag'), $path);
       // The listings and the way to the next page are still there.
       $this->assertMatchesRegularExpression('#^- \[#m', $md, $path);
     }
@@ -433,9 +436,65 @@ final class CatalogueTest extends CommerceKernelTestBase {
     // The same for everyone, kept until a listing changes.
     $this->assertInstanceOf(CacheableResponse::class, $response);
     $this->assertContains('commerce_product_list', $response->getCacheableMetadata()->getCacheTags());
-    // Nothing about who asks: no user, no session, no cookie.
-    $this->assertSame([], array_diff($response->getCacheableMetadata()->getCacheContexts(), ['url.site']));
+    // Nothing about who asks (no user, no session, no cookie), but the host:
+    // every address in it carries the one that was asked for.
+    $this->assertSame(['url.site'], $response->getCacheableMetadata()->getCacheContexts());
+    $this->assertContains('path_alias_list', $response->getCacheableMetadata()->getCacheTags());
     $this->assertSame(3600, $response->getCacheableMetadata()->getCacheMaxAge());
+  }
+
+  /**
+   * Tests that an address in the sitemap is valid whatever its alias says.
+   */
+  public function testAnAliasWithSpacesAndAccentsIsAValidAddressInTheSitemap(): void {
+    $this->enableModules(['path_alias']);
+    $this->installEntitySchema('path_alias');
+    $gas = \Drupal::entityTypeManager()->getStorage('commerce_product')->loadByProperties(['title' => 'Gas']);
+    $id = (int) reset($gas)->id();
+    PathAlias::create(['path' => "/product/$id", 'alias' => '/service/café del ñandú?a=1&b#x', 'langcode' => 'und'])->save();
+    $xml = simplexml_load_string($this->container->get('http_kernel')->handle(Request::create('/sitemap.xml'))->getContent());
+    $this->assertNotFalse($xml, 'The file is well formed XML.');
+    $xml->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+    $locs = array_map('strval', $xml->xpath('//s:url/s:loc'));
+    $expected = 'http://localhost/service/caf%C3%A9%20del%20%C3%B1and%C3%BA%3Fa%3D1%26b%23x';
+    $this->assertContains($expected, $locs);
+    foreach ($locs as $loc) {
+      $this->assertSame($loc, filter_var($loc, FILTER_SANITIZE_URL), $loc);
+      $this->assertDoesNotMatchRegularExpression('/[\s?#"<>]/u', preg_replace('#^http://localhost/market\.md\?.*#', '', $loc), $loc);
+    }
+    $alternates = array_map(fn($a) => (string) $a['href'], $xml->xpath('//s:url/*[local-name()="link"]'));
+    $this->assertContains($expected . '.md', $alternates);
+  }
+
+  /**
+   * Tests that a retired listing never reaches the sitemap, in any language.
+   */
+  public function testARetiredListingWhoseLanguageIsNotTheSitesStaysOutOfTheSitemap(): void {
+    $this->installConfig(['language']);
+    ConfigurableLanguage::createFromLangcode('es')->save();
+    $this->container->get('kernel')->rebuildContainer();
+    foreach ([['Retirado', TRUE], ['Vigente', FALSE]] as [$title, $retired]) {
+      Product::create([
+        'type' => 'listing',
+        'title' => $title,
+        'langcode' => 'es',
+        'stores' => [$this->store],
+        'field_retired' => $retired,
+      ])->save();
+    }
+    $products = \Drupal::entityTypeManager()->getStorage('commerce_product');
+    $ids = [];
+    foreach (['Retirado', 'Vigente', 'Gone', 'Gas'] as $title) {
+      $found = $products->loadByProperties(['title' => $title]);
+      $ids[$title] = (int) reset($found)->id();
+    }
+    $xml = simplexml_load_string($this->container->get('http_kernel')->handle(Request::create('/sitemap.xml'))->getContent());
+    $xml->registerXPathNamespace('s', 'http://www.sitemaps.org/schemas/sitemap/0.9');
+    $locs = implode("\n", array_map('strval', $xml->xpath('//s:url/s:loc')));
+    $this->assertStringContainsString('/product/' . $ids['Vigente'], $locs);
+    $this->assertStringContainsString('/product/' . $ids['Gas'], $locs);
+    $this->assertStringNotContainsString('/product/' . $ids['Retirado'], $locs);
+    $this->assertStringNotContainsString('/product/' . $ids['Gone'], $locs);
   }
 
   /**
@@ -496,6 +555,10 @@ final class CatalogueTest extends CommerceKernelTestBase {
     $this->assertStringStartsWith('text/markdown', $response->headers->get('Content-Type'));
     $this->assertStringContainsString('/sitemap.xml', $response->getContent());
     $this->assertStringContainsString('/market.md?offset=N', $response->getContent());
+    // Crawlers that all begin "Mozilla/5.0 (compatible; ...)" are told apart by
+    // their name: this one's turn is not that one's.
+    $this->assertSame(200, $ask('/market?category=Infrastructure', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)')->getStatusCode());
+    $this->assertSame(200, $ask('/market?category=Infrastructure', 'Mozilla/5.0 (compatible; AhrefsBot/7.0; +http://ahrefs.com/robot/)')->getStatusCode());
     // Whichever way it asks: .md, .json, or the market as markdown.
     $this->assertSame(429, $ask('/market.md?search=Gas', $crawler)->getStatusCode());
     $this->assertSame(429, $ask('/market.json?search=Gas', $crawler)->getStatusCode());
@@ -514,8 +577,32 @@ final class CatalogueTest extends CommerceKernelTestBase {
     $this->assertFalse($event->hasResponse());
     // What brings a payment is never turned away.
     $this->assertSame(200, $ask('/market?category=Infrastructure', $crawler, [PaymentHeaders::SIGNATURE => 'x'])->getStatusCode());
+    // Only a read is counted: a POST is not the throttle's to answer.
+    $post = Request::create('/market?category=Infrastructure', 'POST');
+    $post->headers->set('User-Agent', $crawler);
+    $event = new RequestEvent($kernel, $post, HttpKernelInterface::MAIN_REQUEST);
+    $this->container->get('ombu.crawler_throttle_subscriber')->onRequest($event);
+    $this->assertFalse($event->hasResponse());
     // Without a user agent there is nobody to count.
     $this->assertSame(200, $ask('/market?category=Infrastructure', '')->getStatusCode());
+    // A pattern that is not a regular expression throttles nothing, and says so.
+    $this->config('ombu.crawler')->set('pattern', '/(unclosed')->save();
+    foreach ([1, 2, 3, 4, 5] as $n) {
+      $this->assertSame(200, $ask('/market?category=Infrastructure&n=' . $n, 'FreshBot/1.0')->getStatusCode());
+    }
+  }
+
+  /**
+   * Tests that a crawler's name is the word of its user agent that says so.
+   */
+  public function testACrawlerIsCountedByItsNameAndNotByItsMozilla(): void {
+    $who = new \ReflectionMethod(CrawlerThrottleSubscriber::class, 'who');
+    $this->assertSame('googlebot', $who->invoke(NULL, 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'));
+    $this->assertSame('elevenlabscrawler', $who->invoke(NULL, 'Mozilla/5.0 (compatible; ElevenlabsCrawler/1.0; +https://elevenlabs.io)'));
+    $this->assertSame('testbot', $who->invoke(NULL, 'TestBot/1.0'));
+    // No such word (the pattern was changed): a hash of the whole.
+    $this->assertMatchesRegularExpression('/^ua-[0-9a-f]{16}$/', $who->invoke(NULL, 'Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0'));
+    $this->assertLessThanOrEqual(40, strlen($who->invoke(NULL, 'Mozilla/5.0 (' . str_repeat('x', 500) . 'bot)')));
   }
 
   /**

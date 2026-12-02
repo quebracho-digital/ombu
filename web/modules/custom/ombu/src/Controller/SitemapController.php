@@ -8,6 +8,7 @@ use Drupal\Core\Cache\CacheableMetadata;
 use Drupal\Core\Cache\CacheableResponse;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Database\Connection;
+use Drupal\Core\Database\Query\SelectInterface;
 use Drupal\Core\DependencyInjection\AutowireTrait;
 use Drupal\Core\DependencyInjection\ContainerInjectionInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
@@ -31,8 +32,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  *
  * The listings come from one query on the tables, not from loading each
  * product: the file is rebuilt whenever a listing changes, and the importers
- * change them all the time. It does not depend on who asks, so it is cached
- * as one page, tagged with the products and the aliases it was built from.
+ * change them all the time. It does not depend on who asks, but its
+ * addresses carry the host that was asked for, so it is cached as one page
+ * per host (url.site), tagged with the products and the aliases it was built
+ * from.
  */
 final class SitemapController implements ContainerInjectionInterface {
 
@@ -47,6 +50,13 @@ final class SitemapController implements ContainerInjectionInterface {
    * Pages of the site, besides the market's, that agents may want.
    */
   private const STATIC_PAGES = ['/terms', '/privacy'];
+
+  /**
+   * The market's pages, once per request.
+   *
+   * @var string[]|null
+   */
+  private ?array $static = NULL;
 
   public function __construct(
     private readonly Connection $database,
@@ -109,7 +119,7 @@ final class SitemapController implements ContainerInjectionInterface {
     $length = $page === 1 ? $chunk - count($static) : $chunk;
     $base = rtrim(Url::fromRoute('<front>', [], ['absolute' => TRUE])->toString(), '/');
     foreach ($this->listings($first, $length) as [$path, $changed]) {
-      $url = $base . $path;
+      $url = $base . $this->encode($path);
       $out .= '  <url><loc>' . $this->escape($url) . '</loc><lastmod>' . gmdate('c', (int) $changed) . '</lastmod>'
         . '<xhtml:link rel="alternate" type="text/markdown" href="' . $this->escape($url . '.md') . '"/></url>' . "\n";
     }
@@ -123,6 +133,16 @@ final class SitemapController implements ContainerInjectionInterface {
    *   Absolute addresses.
    */
   private function staticUrls(): array {
+    return $this->static ??= $this->buildStaticUrls();
+  }
+
+  /**
+   * The market's own pages, asked of the router.
+   *
+   * @return string[]
+   *   Absolute addresses.
+   */
+  private function buildStaticUrls(): array {
     $urls = [
       Url::fromRoute('view.market.page_1', [], ['absolute' => TRUE])->toString(),
       CatalogueController::marketMd(),
@@ -143,13 +163,16 @@ final class SitemapController implements ContainerInjectionInterface {
 
   /**
    * The listings anyone may see: published and not retired.
+   *
+   * Retirement is not translatable: one row per listing, whatever language
+   * it was written in.
    */
-  private function listingQuery() {
+  private function listingQuery(): SelectInterface {
     $query = $this->database->select('commerce_product_field_data', 'p')
       ->condition('p.type', 'listing')
       ->condition('p.status', 1)
       ->condition('p.default_langcode', 1);
-    $query->leftJoin('commerce_product__field_retired', 'r', 'r.entity_id = p.product_id AND r.langcode = p.langcode AND r.deleted = 0');
+    $query->leftJoin('commerce_product__field_retired', 'r', 'r.entity_id = p.product_id AND r.deleted = 0');
     $query->condition($query->orConditionGroup()->isNull('r.field_retired_value')->condition('r.field_retired_value', 0));
     return $query;
   }
@@ -198,6 +221,16 @@ final class SitemapController implements ContainerInjectionInterface {
   }
 
   /**
+   * A path as an address: each part percent-encoded, the slashes kept.
+   *
+   * An alias is whatever the title was (spaces, accents), and a sitemap with
+   * an address that is not valid is refused whole.
+   */
+  private function encode(string $path): string {
+    return implode('/', array_map('rawurlencode', explode('/', $path)));
+  }
+
+  /**
    * The URLs a file may hold (ombu.crawler: sitemap_chunk).
    */
   private function chunk(): int {
@@ -213,7 +246,8 @@ final class SitemapController implements ContainerInjectionInterface {
     // (Cache-Control comes from system.performance, not from here).
     $response = new CacheableResponse($xml, 200, ['Content-Type' => 'application/xml; charset=utf-8']);
     $response->addCacheableDependency((new CacheableMetadata())
-      ->setCacheTags(['commerce_product_list', 'config:ombu.crawler', 'config:system.site'])
+      ->setCacheContexts(['url.site'])
+      ->setCacheTags(['commerce_product_list', 'path_alias_list', 'config:ombu.crawler', 'config:system.site'])
       ->setCacheMaxAge(self::MAX_AGE));
     return $response;
   }
@@ -222,7 +256,7 @@ final class SitemapController implements ContainerInjectionInterface {
    * Text for an XML element or attribute.
    */
   private function escape(string $text): string {
-    return htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    return htmlspecialchars($text, ENT_XML1 | ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
   }
 
 }

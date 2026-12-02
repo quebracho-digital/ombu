@@ -157,12 +157,22 @@ ombu.crawler:
     limit:
       type: integer
       label: 'Filtered market requests one crawler may make in a window'
+      constraints:
+        Range:
+          min: 1
     window:
       type: integer
       label: 'The window, in seconds'
+      constraints:
+        Range:
+          min: 1
     pattern:
       type: string
       label: 'A regular expression: the user agents counted as crawlers'
     sitemap_chunk:
       type: integer
       label: 'URLs in one sitemap file'
+      constraints:
+        Range:
+          min: 10
+          max: 50000

@@ -1,12 +1,44 @@
 # Crawlers: the second line of defence (not applied)
 
 The site already tells crawlers how to read it (`/sitemap.xml`, `robots.txt`,
-canonical and `noindex` on filtered views, "How to crawl Ombú" in `/llms.txt`)
+canonical on filtered markdown views, `noindex` on filtered HTML ones, "How to crawl Ombú" in `/llms.txt`)
 and answers `429` to a crawler that asks for too many filtered views
 (`CrawlerThrottleSubscriber`, `ombu.crawler`). That last part is courtesy: it
 counts by user agent, which a client chooses. A rate limit in front of Drupal
 costs the site nothing per request. These are the two places to put one; none
 is applied by this repository.
+
+## What the module's throttle cannot do
+
+Said plainly, so nobody counts on more than it gives:
+
+- It counts by the user agent a client *says*. Anyone can send
+  `User-Agent: Googlebot` twenty times with filtered URLs and get the real
+  Googlebot a `429` for the rest of the window, and again after it. The edge
+  rate limit below does not have this problem if it keys on the address.
+- Any `PAYMENT-SIGNATURE` header, with any value, skips it (a request that
+  pays must never be turned away, and the header is checked only for being
+  there). So it stops a crawler that behaves, not one that does not.
+- Drupal's page cache answers a filtered URL it already has before the
+  throttle sees the request, so a repeated identical URL is neither counted
+  nor stopped. That is cheap for the site, and intended.
+- Each crawler's share is kept by its name (`Googlebot`, `ElevenlabsCrawler`),
+  the word of its user agent that says bot, crawler or spider; one without
+  such a word is counted by a hash of its whole user agent. A request that is
+  refused leaves no row, but each one let through does, for as long as the
+  window: cron clears them.
+
+## Host and address behind the tunnel
+
+Every address in `/sitemap.xml` is built from the host that was asked for, so
+production has to accept only its own: `deploy/settings.prod.php` sets
+`trusted_host_patterns` to `OMBU_HOST` (default `ombu.quebracho.digital`) and
+the node's LAN address. Keep both when moving the site, or a request with
+another `Host` header gets its own name into a sitemap that is cached for it
+(the cache varies by `url.site`, so it cannot reach anyone else, but it is
+still noise). The same file trusts `X-Forwarded-For` from the tunnel's
+addresses, so Drupal sees the visitor's address: a limit per address is
+possible in the module, and was not chosen because a crawler uses many.
 
 ## Cloudflare (preferred: the request never reaches the node)
 
@@ -41,8 +73,13 @@ rate_limit @filtered {
 ```
 
 (A `query` matcher is an OR of its name=value pairs: any of the filters.) The
-key is the user agent, for the same reason as in the module: the client
-address is the proxy's.
+key is the user agent, as in the module.
+
+**Unverified:** neither this Caddy block nor the Cloudflare expression above
+has been run. Check the `query` matcher's combination of wildcards against
+your Caddy version (`caddy validate`), and whether the free Cloudflare plan
+accepts `matches` (regular expressions) in a rate limiting rule; if it does
+not, use `contains "category="` and the other names joined with `or`.
 
 ## Checking either
 

@@ -107,6 +107,12 @@ final class AgentLinkSubscriber implements EventSubscriberInterface {
       $links[] = '<' . CatalogueController::marketMd($request->query->all()) . '>; rel="alternate"; type="text/markdown"';
       // One URL, HTML or markdown by Accept: shared caches must know.
       $response->headers->set('Vary', 'Accept', FALSE);
+      // A filtered market is a copy of the whole one: out of search indexes,
+      // but a crawler may still follow from it to the listings. (The page
+      // keeps its own address as canonical: people share filtered views.)
+      if (CatalogueController::isFiltered($request->query->all())) {
+        $response->headers->set('X-Robots-Tag', 'noindex, follow');
+      }
     }
     foreach ($links as $link) {
       $response->headers->set('Link', $link, FALSE);

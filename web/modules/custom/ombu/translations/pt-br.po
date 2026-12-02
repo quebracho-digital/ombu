@@ -259,3 +259,12 @@ msgstr "Mercado do Ombú: @search"
 
 msgid "Services AI agents can find and pay for with x402."
 msgstr "Serviços que agentes de IA podem encontrar e pagar com x402."
+
+msgid "Reading all of Ombú efficiently: page through this list with ?offset=N (limit up to 100), or read the same listings as JSON, with every filter value and its count:"
+msgstr "Para ler todo o Ombú com eficiência: percorra esta lista com ?offset=N (limit até 100), ou leia os mesmos serviços em JSON, com cada valor de filtro e sua contagem:"
+
+msgid "Do not combine filters: each combination only repeats listings you can already reach, and there are thousands of them. To narrow, category and network are the useful filters. Every listing page is in the sitemap:"
+msgstr "Não combine filtros: cada combinação só repete serviços que você já alcança, e são milhares. Para restringir, category e network são os filtros úteis. Cada página de serviço está no sitemap:"
+
+msgid "This view is filtered, so it lists no more filters: every filter value, with its count, is in the JSON above. All the listings, with no filter:"
+msgstr "Esta visão está filtrada, então não lista mais filtros: cada valor de filtro, com sua contagem, está no JSON acima. Todos os serviços, sem filtro:"

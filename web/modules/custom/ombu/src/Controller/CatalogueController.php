@@ -104,8 +104,16 @@ final class CatalogueController implements ContainerInjectionInterface {
   public function markdown(Request $request): Response {
     $search = $this->search($request);
     $query = $request->query->all();
+    $filtered = self::isFiltered($query);
     $out = ['# ' . $this->t('Ombú market'), ''];
-    // URLs outside t(): its placeholders escape them as HTML (&amp;).
+    // How to read the whole market without walking its filters: the same
+    // words for everyone, on every view. URLs outside t(): its placeholders
+    // escape them as HTML (&amp;).
+    $out[] = '> ' . $this->t('Reading all of Ombú efficiently: page through this list with ?offset=N (limit up to 100), or read the same listings as JSON, with every filter value and its count:')
+      . ' ' . Url::fromRoute('ombu.catalogue', [], ['query' => ['limit' => 100], 'absolute' => TRUE])->toString() . ' '
+      . $this->t('Do not combine filters: each combination only repeats listings you can already reach, and there are thousands of them. To narrow, category and network are the useful filters. Every listing page is in the sitemap:')
+      . ' ' . Url::fromRoute('ombu.sitemap', [], ['absolute' => TRUE])->toString();
+    $out[] = '';
     $out[] = $this->formatPlural($search['total'], '1 service. The same search as JSON:', '@count services. The same search as JSON:') . ' '
       . Url::fromRoute('ombu.catalogue', [], ['query' => $query, 'absolute' => TRUE])->toString();
     $out[] = '';
@@ -136,18 +144,71 @@ final class CatalogueController implements ContainerInjectionInterface {
       $out[] = '';
       $out[] = $this->t('Next:') . ' ' . self::marketMd(['offset' => $search['offset'] + $search['limit']] + $query);
     }
-    foreach ($search['facets'] as $param => $values) {
+    if ($filtered) {
+      // A filtered view offers no filters: each one would add to this one,
+      // and a crawler could walk every combination for ever. The JSON lists
+      // every value of every facet, and the unfiltered market links each
+      // one on its own.
       $out[] = '';
-      $out[] = "## $param";
-      $out[] = '';
-      foreach ($values as $value) {
-        $with = $query;
-        unset($with['offset']);
-        $with[$param] = array_values(array_unique([...$this->values($request, $param), $value['value']]));
-        $out[] = '- [' . Markdown::linkText((string) $value['label']) . '](' . self::marketMd($with) . ') ' . $value['count'] . ($value['selected'] ? ' ✓' : '');
+      $out[] = $this->t('This view is filtered, so it lists no more filters: every filter value, with its count, is in the JSON above. All the listings, with no filter:') . ' ' . self::marketMd();
+    }
+    else {
+      foreach ($search['facets'] as $param => $values) {
+        $out[] = '';
+        $out[] = "## $param";
+        $out[] = '';
+        foreach ($values as $value) {
+          // Each value on its own, never added to what the page already has.
+          $out[] = '- [' . Markdown::linkText((string) $value['label']) . '](' . self::marketMd([$param => [$value['value']]]) . ') ' . $value['count'];
+        }
       }
     }
-    return new Response(implode("\n", $out) . "\n", 200, ['Content-Type' => 'text/markdown; charset=utf-8']);
+    $response = new Response(implode("\n", $out) . "\n", 200, ['Content-Type' => 'text/markdown; charset=utf-8']);
+    $response->headers->set('Link', '<' . self::canonicalMd($query) . '>; rel="canonical"');
+    if ($filtered) {
+      // Keep the combinations out of search indexes, but let a crawler follow
+      // from them to the listings.
+      $response->headers->set('X-Robots-Tag', 'noindex, follow');
+    }
+    return $response;
+  }
+
+  /**
+   * Whether a /market query narrows the search: any filter, a search, retired.
+   *
+   * Only limit and offset page through it.
+   */
+  public static function isFiltered(array $query): bool {
+    foreach ([...array_keys(self::PARAMS), 'search'] as $param) {
+      $value = $query[$param] ?? NULL;
+      $values = is_array($value) ? $value : [$value];
+      foreach ($values as $one) {
+        if (is_string($one) && trim($one) !== '') {
+          return TRUE;
+        }
+      }
+    }
+    return filter_var($query['retired'] ?? FALSE, FILTER_VALIDATE_BOOLEAN);
+  }
+
+  /**
+   * The market's markdown URL a view is a copy of.
+   *
+   * A filtered view is a copy of the whole market; a page of the whole
+   * market, of itself.
+   */
+  public static function canonicalMd(array $query): string {
+    if (self::isFiltered($query)) {
+      return self::marketMd();
+    }
+    $page = [];
+    if ((int) ($query['offset'] ?? 0) > 0) {
+      $page['offset'] = (int) $query['offset'];
+    }
+    if ((int) ($query['limit'] ?? 50) > 0 && (int) ($query['limit'] ?? 50) !== 50) {
+      $page['limit'] = (int) $query['limit'];
+    }
+    return self::marketMd($page);
   }
 
   /**

@@ -222,9 +222,11 @@ final class CatalogueTest extends CommerceKernelTestBase {
       // It says how to keep reading as markdown, and its links already do.
       $this->assertStringStartsWith('> ', $md);
       $this->assertMatchesRegularExpression('#^- \[Gas\]\(http[^)]+/product/\d+\.md\)#m', $md);
-      // Filters narrow the same search, as markdown.
-      $this->assertMatchesRegularExpression('#\[Web search research\]\(http[^)]*/market\.md\?category[^)]*Web#', $md);
+      // A filtered view offers no more filters: the unfiltered market does.
+      $this->assertStringNotContainsString("## category\n", $md);
     }
+    $md = $this->markdown('/market.md');
+    $this->assertMatchesRegularExpression('#\[Web search research\]\(http[^)]*/market\.md\?category[^)&]*Web[^)&]*\)#', $md);
   }
 
   /**
@@ -367,6 +369,106 @@ final class CatalogueTest extends CommerceKernelTestBase {
     // Past the last file: nothing.
     $past = $kernel->handle(Request::create('/sitemap/' . (count($files) + 1) . '.xml'));
     $this->assertSame(404, $past->getStatusCode());
+  }
+
+  /**
+   * The markdown of a GET, with its response.
+   */
+  private function markdown(string $path, array $headers = []): string {
+    return $this->markdownResponse($path, $headers)->getContent();
+  }
+
+  /**
+   * The markdown response of a GET.
+   */
+  private function markdownResponse(string $path, array $headers = []): Response {
+    // The environment's x402_pay turns a ".md" path into a format the market
+    // route does not take; "Accept: text/markdown" reaches the same code.
+    $request = Request::create(preg_replace('#^(/(?:[a-z]{2}/)?market)\.md#', '$1', $path));
+    $request->headers->add($headers + ['Accept' => 'text/markdown']);
+    $response = $this->container->get('http_kernel')->handle($request);
+    $this->assertSame(200, $response->getStatusCode(), $path . ' ' . substr((string) $response->getContent(), 0, 600));
+    $this->assertStringStartsWith('text/markdown', (string) $response->headers->get('Content-Type'), $path);
+    return $response;
+  }
+
+  /**
+   * Tests that a filtered view of the market offers no more filters.
+   */
+  public function testAFilteredMarketOffersNoMoreFilters(): void {
+    foreach (['/market.md?category=Infrastructure', '/market.md?search=Gas&limit=1', '/market.md?retired=1', '/market.md?network[]=eip155:8453&offset=1'] as $path) {
+      $response = $this->markdownResponse($path);
+      $md = $response->getContent();
+      foreach (['category', 'network', 'provider', 'payment', 'tag', 'seller', 'wallet'] as $facet) {
+        $this->assertStringNotContainsString("## $facet\n", $md, $path);
+      }
+      $this->assertStringContainsString('This view is filtered', $md, $path);
+      // The only way out is the whole market.
+      $this->assertMatchesRegularExpression('#All the listings, with no filter: http\S*/market\.md$#m', $md, $path);
+      $this->assertSame('<' . CatalogueController::marketMd() . '>; rel="canonical"', $response->headers->get('Link'), $path);
+      $this->assertSame('noindex, follow', $response->headers->get('X-Robots-Tag'), $path);
+      // The listings and the way to the next page are still there.
+      $this->assertMatchesRegularExpression('#^- \[#m', $md, $path);
+    }
+    // limit and offset only page: not filtered, canonical is the page itself.
+    foreach (['/market.md' => '/market.md', '/market.md?offset=0' => '/market.md', '/market.md?limit=1&offset=1' => '/market.md?offset=1&limit=1'] as $path => $canonical) {
+      $response = $this->markdownResponse($path);
+      $this->assertStringNotContainsString('This view is filtered', $response->getContent(), $path);
+      $this->assertStringContainsString("## category\n", $response->getContent(), $path);
+      $this->assertStringEndsWith($canonical . '>; rel="canonical"', $response->headers->get('Link'), $path);
+      $this->assertNull($response->headers->get('X-Robots-Tag'), $path);
+    }
+  }
+
+  /**
+   * Tests that each filter of the market links on its own.
+   */
+  public function testEachFilterOfTheMarketLinksOnItsOwn(): void {
+    // Even asked for a page and a size: the links add nothing to what is
+    // asked, so a crawler cannot pile filters up.
+    $md = $this->markdown('/market.md?limit=1&offset=1');
+    preg_match_all('#^- \[[^\]]+\]\((http[^)]*/market\.md\?[^)]*)\) \d+$#m', $md, $links);
+    $this->assertNotEmpty($links[1]);
+    foreach ($links[1] as $link) {
+      parse_str((string) parse_url($link, PHP_URL_QUERY), $query);
+      $this->assertCount(1, $query, $link);
+      $this->assertCount(1, reset($query), $link);
+      $this->assertContains(key($query), ['category', 'network', 'provider', 'payment', 'tag', 'seller', 'transactions', 'wallet'], $link);
+    }
+  }
+
+  /**
+   * Tests that every view says how to read the market efficiently.
+   */
+  public function testEveryViewSaysHowToReadTheMarketEfficiently(): void {
+    $same = NULL;
+    foreach (['/market.md', '/market.md?category=Infrastructure', '/market.md?offset=1&limit=1'] as $path) {
+      $md = $this->markdown($path);
+      $this->assertStringContainsString('> Reading all of Ombú efficiently:', $md, $path);
+      preg_match('#^> Reading all.*$#m', $md, $line);
+      $same ??= $line[0];
+      // The same words everywhere: it does not depend on the view, or on who asks.
+      $this->assertSame($same, $line[0], $path);
+      $this->assertStringContainsString('/market.json?limit=100', $line[0]);
+      $this->assertStringContainsString('/sitemap.xml', $line[0]);
+      $this->assertStringContainsString('category and network', $line[0]);
+    }
+    // For a person's page too, however it asks.
+    $this->assertStringContainsString('Reading all of Ombú', $this->markdown('/market', ['Accept' => 'text/markdown']));
+  }
+
+  /**
+   * Tests that a filtered market page is kept out of search indexes.
+   */
+  public function testAFilteredMarketPageIsNoindex(): void {
+    $subscriber = $this->container->get('ombu.agent_link_subscriber');
+    foreach (['/market?category=Infrastructure' => 'noindex, follow', '/market?search=x&page=2' => 'noindex, follow', '/market' => NULL, '/market?page=1' => NULL] as $path => $robots) {
+      $request = Request::create($path);
+      $request->attributes->set('_route', 'view.market.page_1');
+      $response = new Response('<html></html>', 200, ['Content-Type' => 'text/html; charset=utf-8']);
+      $subscriber->onResponse(new ResponseEvent($this->container->get('http_kernel'), $request, HttpKernelInterface::MAIN_REQUEST, $response));
+      $this->assertSame($robots, $response->headers->get('X-Robots-Tag'), $path);
+    }
   }
 
   /**

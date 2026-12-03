@@ -162,18 +162,15 @@ final class SitemapController implements ContainerInjectionInterface {
   }
 
   /**
-   * The listings anyone may see: published and not retired.
+   * The listings anyone may see: the published ones.
    *
-   * Retirement is not translatable: one row per listing, whatever language
-   * it was written in.
+   * One row per listing, whatever language it was written in.
    */
   private function listingQuery(): SelectInterface {
     $query = $this->database->select('commerce_product_field_data', 'p')
       ->condition('p.type', 'listing')
       ->condition('p.status', 1)
       ->condition('p.default_langcode', 1);
-    $query->leftJoin('commerce_product__field_retired', 'r', 'r.entity_id = p.product_id AND r.deleted = 0');
-    $query->condition($query->orConditionGroup()->isNull('r.field_retired_value')->condition('r.field_retired_value', 0));
     return $query;
   }
 

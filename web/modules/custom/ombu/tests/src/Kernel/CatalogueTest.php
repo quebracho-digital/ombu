@@ -195,11 +195,11 @@ final class CatalogueTest extends CommerceKernelTestBase {
   }
 
   /**
-   * Tests that retired only when asked.
+   * Tests that a retired (unpublished) listing is never listed.
    */
-  public function testRetiredOnlyWhenAsked(): void {
+  public function testRetiredIsNotListed(): void {
     $this->assertNotContains('Gone', $this->titles($this->get('/market.json')));
-    $this->assertContains('Gone', $this->titles($this->get('/market.json?retired=1')));
+    $this->assertNotContains('Gone', $this->titles($this->get('/market.json?retired=1')));
   }
 
   /**
@@ -318,7 +318,7 @@ final class CatalogueTest extends CommerceKernelTestBase {
    * Tests that a filtered view of the market offers no more filters.
    */
   public function testAFilteredMarketOffersNoMoreFilters(): void {
-    foreach (['/market.md?category=Infrastructure', '/market.md?search=Gas&limit=1', '/market.md?retired=1', '/market.md?network[]=eip155:8453&offset=1'] as $path) {
+    foreach (['/market.md?category=Infrastructure', '/market.md?search=Gas&limit=1', '/market.md?network[]=eip155:8453&offset=1'] as $path) {
       $response = $this->markdownResponse($path);
       $md = $response->getContent();
       foreach (['category', 'network', 'provider', 'payment', 'tag', 'seller', 'wallet'] as $facet) {
@@ -479,7 +479,7 @@ final class CatalogueTest extends CommerceKernelTestBase {
         'title' => $title,
         'langcode' => 'es',
         'stores' => [$this->store],
-        'field_retired' => $retired,
+        'status' => !$retired,
       ])->save();
     }
     $products = \Drupal::entityTypeManager()->getStorage('commerce_product');
@@ -619,7 +619,7 @@ final class CatalogueTest extends CommerceKernelTestBase {
       'field_rails' => $rails,
       'field_network' => [$network],
       'field_source' => 'circle',
-      'field_retired' => $retired,
+      'status' => !$retired,
     ])->save();
   }
 

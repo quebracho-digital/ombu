@@ -101,7 +101,7 @@ final class A2aSkillsTest extends CommerceKernelTestBase {
       'field_service' => $service,
       'field_seller_key' => 'seller_ping',
       'field_x402_price' => ['enabled' => 1, 'amount' => $price],
-      'field_retired' => $retired,
+      'status' => !$retired,
     ]);
     $listing->save();
     return $listing;
@@ -238,7 +238,7 @@ final class A2aSkillsTest extends CommerceKernelTestBase {
   public function testRetiringTheListingRemovesTheSkill(): void {
     $listing = $this->listing('ping', '0.02');
     $this->assertArrayHasKey('ombu.ping', $this->skills());
-    $listing->set('field_retired', TRUE)->save();
+    $listing->setUnpublished()->save();
     $this->assertArrayNotHasKey('ombu.ping', $this->skills());
     $this->assertSame(A2a::INVALID_PARAMS, $this->ask('ombu.ping')['error']['code'] ?? NULL);
   }

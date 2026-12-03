@@ -24,8 +24,8 @@ use GuzzleHttp\ClientInterface;
  * provider's spec that documents it, so people and agents search the API
  * itself. A listing changes when what Circle says about it changes (a hash
  * of it, not only lastUpdated). Listings Circle no longer returns are
- * retired: still published and open to reviews, never for sale, never
- * deleted. A listing staff delete (an abuse report, a legal order) stays
+ * retired: unpublished, never deleted, their reviews kept for when they
+ * come back. A listing staff delete (an abuse report, a legal order) stays
  * deleted: its key is kept and the import skips it.
  */
 final class CircleCatalogImporter implements CatalogImporterInterface {
@@ -219,7 +219,7 @@ final class CircleCatalogImporter implements CatalogImporterInterface {
     $spec = $openApiUrl ? $this->spec($openApiUrl) : NULL;
     $operation = $spec ? OpenApi::operation($spec, $item['resource'], $method) : NULL;
     $hash = hash('sha256', json_encode([self::FORMAT, $item, $operation]));
-    if ($product && $product->get('field_source_hash')->value === $hash && !$product->get('field_retired')->value) {
+    if ($product && $product->get('field_source_hash')->value === $hash && $product->isPublished()) {
       return 'unchanged';
     }
 
@@ -252,7 +252,6 @@ final class CircleCatalogImporter implements CatalogImporterInterface {
         'gateway' => $meta['supportsCircleGateway'] ?? FALSE,
       ])),
       'field_siwx' => !empty($meta['siwx']),
-      'field_retired' => FALSE,
       'field_source_hash' => $hash,
       'field_docs_url' => $provider['docsUrl'] ?? $provider['website'] ?? NULL,
       'field_source' => $source,
@@ -454,15 +453,13 @@ final class CircleCatalogImporter implements CatalogImporterInterface {
     $query = $products->getQuery()->accessCheck(FALSE)
       ->condition('type', 'listing')
       ->condition('field_source', $this->source());
-    $ids = $query->condition($query->orConditionGroup()
-      ->notExists('field_retired')
-      ->condition('field_retired', 0))
+    $ids = $query->condition('status', 1)
       ->execute();
     $n = 0;
     foreach ($products->loadMultiple($ids) as $product) {
       $key = $product->get('field_http_method')->value . ' ' . $product->get('field_endpoint')->value;
       if (!isset($seen[$key])) {
-        $product->set('field_retired', TRUE)->save();
+        $product->setUnpublished()->save();
         $n++;
       }
     }

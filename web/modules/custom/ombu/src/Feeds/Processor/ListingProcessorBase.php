@@ -282,9 +282,7 @@ abstract class ListingProcessorBase extends ProcessorBase implements CleanableIn
     $query = $this->products()->getQuery()->accessCheck(FALSE)
       ->condition('type', 'listing')
       ->condition('field_source', $this->source());
-    return array_map('intval', array_values($query->condition($query->orConditionGroup()
-      ->notExists('field_retired')
-      ->condition('field_retired', 0))
+    return array_map('intval', array_values($query->condition('status', 1)
       ->execute()));
   }
 
@@ -337,8 +335,8 @@ abstract class ListingProcessorBase extends ProcessorBase implements CleanableIn
   /**
    * {@inheritdoc}
    *
-   * Retires a listing the run did not keep: still published and open to
-   * reviews, never for sale, never deleted. Asks the run first, so nothing
+   * Retires a listing the run did not keep: unpublished, never deleted, its
+   * reviews kept for when it comes back. Asks the run first, so nothing
    * is retired by a run that is not whole or that the guards stopped.
    */
   public function clean(FeedInterface $feed, EntityInterface $entity, CleanStateInterface $state) {
@@ -347,8 +345,8 @@ abstract class ListingProcessorBase extends ProcessorBase implements CleanableIn
       && $entity instanceof ProductInterface
       && $entity->bundle() === 'listing'
       && $entity->get('field_source')->value === $this->source()
-      && !$entity->get('field_retired')->value) {
-      $entity->set('field_retired', TRUE)->save();
+      && $entity->isPublished()) {
+      $entity->setUnpublished()->save();
       $run->count('retired');
       $state->report(StateType::CLEAN, 'Retired: the catalogue no longer lists it.', [
         'feed' => $feed,
@@ -424,8 +422,8 @@ abstract class ListingProcessorBase extends ProcessorBase implements CleanableIn
       $run->count('skipped');
       return;
     }
-    if (!$product->get('field_retired')->value) {
-      $product->set('field_retired', TRUE)->save();
+    if ($product->isPublished()) {
+      $product->setUnpublished()->save();
       $run->count('retired');
     }
     else {

@@ -336,9 +336,8 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $this->feed([$this->item('/a'), $this->item('/b')], fn() => ['pass', 3]);
     $counts = $this->feed([$this->item('/a')], fn() => ['pass', 3]);
     $this->assertSame(1, $counts['retired']);
-    $this->assertTrue((bool) $this->listing('/b')->get('field_retired')->value);
-    $this->assertTrue($this->listing('/b')->isPublished(), 'Still published: its page and reviews stay.');
-    $this->assertFalse((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertFalse($this->listing('/b')->isPublished());
+    $this->assertTrue($this->listing('/a')->isPublished());
   }
 
   /**
@@ -350,7 +349,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $counts = $this->feed([$changed], fn() => ['fail', 3, ['accepts[0].ofac' => ['fail', 'sanctioned (OFAC SDN)']]]);
     $this->assertSame(1, $counts['rejected']);
     $this->assertSame(1, $counts['retired']);
-    $this->assertTrue((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertFalse($this->listing('/a')->isPublished());
   }
 
   /**
@@ -364,7 +363,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $counts = $this->feed([$changed], fn() => ['fail', 3, ['accepts[0].payee' => ['fail', 'payto_not_allowed']]]);
     $this->assertSame([strtolower(self::PAY_TO)], array_map('strtolower', $this->payees['https://seller.example/a']));
     $this->assertSame(1, $counts['rejected']);
-    $this->assertTrue((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertFalse($this->listing('/a')->isPublished());
     $this->assertSame(strtolower(self::PAY_TO), strtolower($this->listing('/a')->get('field_pay_to')->value), 'The wallet on file is not replaced.');
   }
 
@@ -388,7 +387,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $kept = $this->listing('/a');
     $this->assertSame((int) $before->id(), (int) $kept->id());
     $this->assertSame(self::PAY_TO, $kept->get('field_pay_to')->value);
-    $this->assertFalse((bool) $kept->get('field_retired')->value);
+    $this->assertTrue($kept->isPublished());
   }
 
   /**
@@ -403,7 +402,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $this->assertSame(1, $counts['created']);
     $this->assertSame(1, $counts['retired']);
     $listing = $this->listing('/c');
-    $this->assertTrue((bool) $listing->get('field_retired')->value, 'Not on sale under either wallet.');
+    $this->assertFalse($listing->isPublished(), 'Not on sale under either wallet.');
   }
 
   /**
@@ -424,7 +423,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $this->assertSame(['https://seller.example/a'], $this->asked, 'Old check: asked again, though the catalogue says the same.');
     $this->assertSame([strtolower(self::PAY_TO)], array_map('strtolower', $this->payees['https://seller.example/a']));
     $this->assertSame(1, $counts['rejected']);
-    $this->assertTrue((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertFalse($this->listing('/a')->isPublished());
     $changes = $state->get('ombu.catalog.wallet_changed.bazaar');
     $this->assertSame([(int) $this->listing('/a')->id()], array_keys($changes), 'Staff can see whose wallet changed.');
     $this->assertSame($changes, $this->processor()->walletChanges());
@@ -441,7 +440,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $other = '0x' . str_repeat('2', 40);
     $moved = $this->item('/a', ['accepts' => [$this->accept(['payTo' => $other])]]);
     $this->feed([$moved], fn() => ['fail', 3, ['accepts[0].payee' => ['fail', 'payto_not_allowed']]]);
-    $this->assertTrue((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertFalse($this->listing('/a')->isPublished());
 
     // A check that fails for another reason accepts nothing.
     $this->container->set('ombu.resource_verifier', $this->verifier(fn() => ['fail', 3, ['accepts[0].ofac' => ['fail', 'sanctioned (OFAC SDN)']], [$this->accept(['payTo' => $other])]]));
@@ -453,14 +452,14 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $this->assertSame('pass', $report['verdict']);
     $this->assertSame([], $this->payees['https://seller.example/a'], 'Asked with no wallet on file: that is what is being replaced.');
     $this->assertSame($other, $this->listing('/a')->get('field_pay_to')->value);
-    $this->assertTrue((bool) $this->listing('/a')->get('field_retired')->value, 'Retired until the next run compares it with the catalogue.');
+    $this->assertFalse($this->listing('/a')->isPublished(), 'Retired until the next run compares it with the catalogue.');
     $this->assertSame([], $this->container->get('state')->get('ombu.catalog.wallet_changed.bazaar'));
 
     $counts = $this->feed([$moved], fn() => ['pass', 3]);
     $this->assertSame(1, $counts['updated']);
     $this->assertSame([strtolower($other)], array_map('strtolower', $this->payees['https://seller.example/a']), 'The new wallet is the one on file now.');
     $listing = $this->listing('/a');
-    $this->assertFalse((bool) $listing->get('field_retired')->value);
+    $this->assertTrue($listing->isPublished());
     $this->assertSame($id, $listing->id());
     $this->assertSame($sku, $listing->get('variations')->entity->getSku());
   }
@@ -483,7 +482,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $counts = $this->feed([$changed], fn() => ['unchecked', NULL]);
     $this->assertSame(1, $counts['unverified']);
     $this->assertSame(0, $counts['retired']);
-    $this->assertFalse((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/a')->isPublished());
   }
 
   /**
@@ -497,7 +496,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $counts = $this->feed([$changed, $this->item('/b')], fn() => NULL, verifier: $verifier);
     $this->assertSame(2, $counts['unverified']);
     $this->assertSame(0, $counts['retired']);
-    $this->assertFalse((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/a')->isPublished());
   }
 
   /**
@@ -509,7 +508,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $counts = $this->feed([$this->item('/a'), $this->item('/b')], fn() => ['pass', 3], options: ['max' => 1]);
     $this->assertSame(0, $counts['retired']);
     $this->assertSame(1, $counts['unchanged'], 'It stopped after one.');
-    $this->assertFalse((bool) $this->listing('/b')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/b')->isPublished());
     $this->assertSame($last, $this->container->get('state')->get('ombu.bazaar_last'), 'Only a whole run records its time.');
   }
 
@@ -527,7 +526,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $this->pages = [];
     $counts = $this->feed([$this->item('/p1')], fn() => ['pass', 3], options: ['max' => 500]);
     $this->assertSame(0, $counts['retired'], 'A run with max never retires.');
-    $this->assertFalse((bool) $this->listing('/p2')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/p2')->isPublished());
   }
 
   /**
@@ -537,7 +536,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $this->feed([$this->item('/a')], fn() => ['pass', 3], 'payai');
     $counts = $this->feed([$this->item('/z')], fn() => ['pass', 3], 'bazaar');
     $this->assertSame(0, $counts['retired']);
-    $this->assertFalse((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/a')->isPublished());
     $counts = $this->feed([$this->item('/a'), $this->item('/z')], fn() => ['pass', 3], 'bazaar');
     $this->assertSame(1, $counts['exists']);
     $this->assertSame('payai', $this->listing('/a')->get('field_source')->value);
@@ -591,7 +590,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
       catch (\RuntimeException $e) {
         $this->assertStringContainsString('did not answer with a list', $e->getMessage());
       }
-      $this->assertFalse((bool) $this->listing('/a')->get('field_retired')->value);
+      $this->assertTrue($this->listing('/a')->isPublished());
       $this->assertFalse($this->container->get('ombu.catalog_feeds')->feed('bazaar')->isLocked(), 'The feed is unlocked after a failed run.');
     }
   }
@@ -610,7 +609,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     catch (\RuntimeException $e) {
       $this->assertStringContainsString('did not answer with a list', $e->getMessage());
     }
-    $this->assertFalse((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/a')->isPublished());
     $this->assertSame($last, $this->container->get('state')->get('ombu.bazaar_last'));
   }
 
@@ -623,7 +622,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $counts = $this->feed([$this->item('/a')], fn() => ['pass', 3]);
     $this->assertSame(0, $counts['retired']);
     $this->assertSame('read 1, the run before read 4', $counts['retire_skipped']);
-    $this->assertFalse((bool) $this->listing('/d')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/d')->isPublished());
     $this->assertSame(4, $this->container->get('state')->get('ombu.bazaar_read'), 'The last trusted count stays.');
 
     // The catalogue says the same twice in a row: it really shrank, so what
@@ -642,7 +641,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $counts = $this->feed([], fn() => ['pass', 3]);
     $this->assertSame(0, $counts['retired']);
     $this->assertSame('read 0, the run before read 1', $counts['retire_skipped']);
-    $this->assertFalse((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/a')->isPublished());
   }
 
   /**
@@ -685,7 +684,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $counts = $this->feed($items, fn() => ['pass', 3], options: ['only_tags' => ['ai']]);
     $this->assertSame(1, $counts['skipped'], '/b has none of the tags');
     $this->assertSame(0, $counts['retired'], 'A skipped listing of this source stays.');
-    $this->assertFalse((bool) $this->listing('/b')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/b')->isPublished());
   }
 
   /**
@@ -891,8 +890,8 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $this->assertTrue($report['whole']);
     $counts = array_filter($report['counts']);
     $this->assertSame(['created' => 100, 'updated' => 1, 'unchanged' => 1, 'retired' => 1], $counts);
-    $this->assertTrue((bool) $this->listing('/c')->get('field_retired')->value);
-    $this->assertFalse((bool) $this->listing('/p1')->get('field_retired')->value);
+    $this->assertFalse($this->listing('/c')->isPublished());
+    $this->assertTrue($this->listing('/p1')->isPublished());
     $this->assertSame(102, $this->container->get('state')->get('ombu.bazaar_read'));
     $this->assertFalse($this->container->get('ombu.catalog_feeds')->feed('bazaar')->isLocked());
   }
@@ -990,7 +989,7 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
     $out = [];
     foreach ($storage->loadMultiple() as $p) {
       $values = [];
-      foreach (['title', 'field_endpoint', 'field_http_method', 'field_pay_to', 'field_accepts', 'field_input_schema', 'field_output_schema', 'field_provider', 'field_retired', 'field_source_hash', 'field_source', 'field_verified', 'field_activity', 'field_source_updated', 'field_siwx', 'status'] as $field) {
+      foreach (['title', 'field_endpoint', 'field_http_method', 'field_pay_to', 'field_accepts', 'field_input_schema', 'field_output_schema', 'field_provider', 'field_source_hash', 'field_source', 'field_verified', 'field_activity', 'field_source_updated', 'field_siwx', 'status'] as $field) {
         $values[$field] = $p->get($field)->value;
       }
       $values['body'] = $p->get('body')->value;

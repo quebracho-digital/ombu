@@ -157,7 +157,7 @@ final class CircleListingProcessor extends ListingProcessorBase {
     $openApiUrl = $provider['openApiUrl'] ?? NULL;
     $operation = is_string($openApiUrl) && $openApiUrl !== '' ? $this->operation($openApiUrl, $entry, $r['url'], $method) : NULL;
     $hash = hash('sha256', json_encode([self::FORMAT, $entry, $operation]));
-    if ($product && $product->get('field_source_hash')->value === $hash && !$product->get('field_retired')->value && $product->get('field_activity')->value === $activity) {
+    if ($product && $product->get('field_source_hash')->value === $hash && $product->isPublished() && $product->get('field_activity')->value === $activity) {
       return ['unchanged', $keep];
     }
 
@@ -213,7 +213,6 @@ final class CircleListingProcessor extends ListingProcessorBase {
         'gateway' => $meta['supportsCircleGateway'] ?? FALSE,
       ])),
       'field_siwx' => !empty($meta['siwx']),
-      'field_retired' => FALSE,
       'field_source_hash' => $hash,
       'field_docs_url' => $provider['docsUrl'] ?? $provider['website'] ?? NULL,
       'field_source' => $this->source(),

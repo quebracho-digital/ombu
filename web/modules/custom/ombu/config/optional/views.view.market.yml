@@ -359,13 +359,6 @@ display:
             min_count: 1
             show_numbers: true
             processor_configs: {  }
-        retired:
-          id: retired
-          table: search_api_index_listings
-          field: retired
-          plugin_id: search_api_boolean
-          value: '0'
-          exposed: false
       style:
         type: default
       row:

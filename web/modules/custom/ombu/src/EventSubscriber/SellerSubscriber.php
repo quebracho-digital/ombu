@@ -6,6 +6,7 @@ namespace Drupal\ombu\EventSubscriber;
 
 use Drupal\commerce_product\Entity\ProductInterface;
 use Drupal\Core\Cache\Cache;
+use Drupal\Core\Entity\EntityPublishedInterface;
 use Drupal\ombu\Sales;
 use Drupal\ombu\Sellers;
 use Drupal\x402_pay\Event\DeliveryEvent;
@@ -16,7 +17,7 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 /**
  * Our listings over x402: paid to their own seller, delivering its service.
  *
- * A retired listing (any, ours or imported) is not for sale.
+ * An unpublished listing (any, ours or imported) is not for sale.
  */
 final class SellerSubscriber implements EventSubscriberInterface {
 
@@ -62,8 +63,8 @@ final class SellerSubscriber implements EventSubscriberInterface {
    * Sets the price an x402 request is charged from the seller's listing.
    */
   public function onPrice(PriceEvent $event): void {
-    if ($event->entity->hasField('field_retired') && $event->entity->get('field_retired')->value) {
-      // Retired: still shown and reviewed, never sold.
+    if ($event->entity instanceof EntityPublishedInterface && !$event->entity->isPublished()) {
+      // Retired (unpublished): never sold.
       $event->deny();
       return;
     }

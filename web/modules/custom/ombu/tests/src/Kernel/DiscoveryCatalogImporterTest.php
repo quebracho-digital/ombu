@@ -252,8 +252,8 @@ final class DiscoveryCatalogImporterTest extends CommerceKernelTestBase {
     $this->importer([$this->item('/a'), $this->item('/b')], fn() => ['pass', 3])->import();
     $counts = $this->importer([$this->item('/a')], fn() => ['pass', 3])->import();
     $this->assertSame(1, $counts['retired']);
-    $this->assertTrue((bool) $this->listing('/b')->get('field_retired')->value);
-    $this->assertFalse((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertFalse($this->listing('/b')->isPublished());
+    $this->assertTrue($this->listing('/a')->isPublished());
   }
 
   /**
@@ -265,7 +265,7 @@ final class DiscoveryCatalogImporterTest extends CommerceKernelTestBase {
     $counts = $this->importer([$changed], fn() => ['fail', 3, ['accepts[0].ofac' => ['fail', 'sanctioned (OFAC SDN)']]])->import();
     $this->assertSame(1, $counts['rejected']);
     $this->assertSame(1, $counts['retired']);
-    $this->assertTrue((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertFalse($this->listing('/a')->isPublished());
   }
 
   /**
@@ -283,7 +283,7 @@ final class DiscoveryCatalogImporterTest extends CommerceKernelTestBase {
     $counts = $this->importer([$changed], fn() => ['fail', 3, ['accepts[0].payee' => ['fail', 'payto_not_allowed']]])->import();
     $this->assertSame([strtolower(self::PAY_TO)], array_map('strtolower', $this->payees['https://seller.example/a']));
     $this->assertSame(1, $counts['rejected']);
-    $this->assertTrue((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertFalse($this->listing('/a')->isPublished());
     $this->assertSame(strtolower(self::PAY_TO), strtolower($this->listing('/a')->get('field_pay_to')->value), 'The wallet on file is not replaced.');
   }
 
@@ -308,7 +308,7 @@ final class DiscoveryCatalogImporterTest extends CommerceKernelTestBase {
     $this->assertSame(['https://seller.example/a'], $this->asked, 'Old check: asked again, though the catalogue says the same.');
     $this->assertSame([strtolower(self::PAY_TO)], array_map('strtolower', $this->payees['https://seller.example/a']));
     $this->assertSame(1, $counts['rejected']);
-    $this->assertTrue((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertFalse($this->listing('/a')->isPublished());
     $changes = $state->get('ombu.catalog.wallet_changed.bazaar');
     $this->assertSame([(int) $this->listing('/a')->id()], array_keys($changes), 'Staff can see whose wallet changed.');
   }
@@ -327,7 +327,7 @@ final class DiscoveryCatalogImporterTest extends CommerceKernelTestBase {
     $moved = $this->item('/a', ['accepts' => [$this->accept(['payTo' => $other])]]);
     $refuse = fn() => ['fail', 3, ['accepts[0].payee' => ['fail', 'payto_not_allowed']]];
     $this->importer([$moved], $refuse)->import();
-    $this->assertTrue((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertFalse($this->listing('/a')->isPublished());
 
     // A check that fails for another reason accepts nothing.
     $importer = $this->importer([], fn() => ['fail', 3, ['accepts[0].ofac' => ['fail', 'sanctioned (OFAC SDN)']], [$this->accept(['payTo' => $other])]]);
@@ -339,14 +339,14 @@ final class DiscoveryCatalogImporterTest extends CommerceKernelTestBase {
     $this->assertSame('pass', $report['verdict']);
     $this->assertSame([], $this->payees['https://seller.example/a'], 'Asked with no wallet on file: that is what is being replaced.');
     $this->assertSame($other, $this->listing('/a')->get('field_pay_to')->value);
-    $this->assertTrue((bool) $this->listing('/a')->get('field_retired')->value, 'Retired until the next run compares it with the catalogue.');
+    $this->assertFalse($this->listing('/a')->isPublished(), 'Retired until the next run compares it with the catalogue.');
     $this->assertSame([], $this->container->get('state')->get('ombu.catalog.wallet_changed.bazaar'));
 
     $counts = $this->importer([$moved], fn() => ['pass', 3])->import();
     $this->assertSame(1, $counts['updated']);
     $this->assertSame([strtolower($other)], array_map('strtolower', $this->payees['https://seller.example/a']), 'The new wallet is the one on file now.');
     $listing = $this->listing('/a');
-    $this->assertFalse((bool) $listing->get('field_retired')->value);
+    $this->assertTrue($listing->isPublished());
     $this->assertSame($id, $listing->id());
     $this->assertSame($sku, $listing->get('variations')->entity->getSku());
   }
@@ -360,7 +360,7 @@ final class DiscoveryCatalogImporterTest extends CommerceKernelTestBase {
     $counts = $this->importer([$changed], fn() => ['unchecked', NULL])->import();
     $this->assertSame(1, $counts['unverified']);
     $this->assertSame(0, $counts['retired']);
-    $this->assertFalse((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/a')->isPublished());
   }
 
   /**
@@ -379,7 +379,7 @@ final class DiscoveryCatalogImporterTest extends CommerceKernelTestBase {
     $this->importer([$this->item('/a')], fn() => ['pass', 3], 'payai')->import();
     $counts = $this->importer([], fn() => ['pass', 3], 'bazaar')->import();
     $this->assertSame(0, $counts['retired']);
-    $this->assertFalse((bool) $this->listing('/a')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/a')->isPublished());
     $counts = $this->importer([$this->item('/a')], fn() => ['pass', 3], 'bazaar')->import();
     $this->assertSame(1, $counts['exists']);
     $this->assertSame('payai', $this->listing('/a')->get('field_source')->value);
@@ -448,7 +448,7 @@ final class DiscoveryCatalogImporterTest extends CommerceKernelTestBase {
       catch (\RuntimeException $e) {
         $this->assertStringContainsString('did not answer with a list', $e->getMessage());
       }
-      $this->assertFalse((bool) $this->listing('/a')->get('field_retired')->value);
+      $this->assertTrue($this->listing('/a')->isPublished());
     }
   }
 
@@ -461,7 +461,7 @@ final class DiscoveryCatalogImporterTest extends CommerceKernelTestBase {
     $counts = $this->importer([$this->item('/a')], fn() => ['pass', 3])->import();
     $this->assertSame(0, $counts['retired']);
     $this->assertArrayHasKey('retire_skipped', $counts);
-    $this->assertFalse((bool) $this->listing('/d')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/d')->isPublished());
   }
 
   /**
@@ -497,7 +497,7 @@ final class DiscoveryCatalogImporterTest extends CommerceKernelTestBase {
     $counts = $importer->import();
     $this->assertSame(1, $counts['skipped'], '/b has none of the tags');
     $this->assertSame(0, $counts['retired'], 'A skipped listing of this source stays.');
-    $this->assertFalse((bool) $this->listing('/b')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/b')->isPublished());
   }
 
   /**

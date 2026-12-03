@@ -55,7 +55,7 @@ final class ListingHooks {
   }
 
   /**
-   * A listing: headings, rating, retired notice, who answers for it.
+   * A listing: headings, rating, who answers for it.
    */
   #[Hook('commerce_product_view')]
   public function view(array &$build, ProductInterface $product, $display, string $view_mode): void {
@@ -86,15 +86,6 @@ final class ListingHooks {
     // ponytail: no cart for people until the Commerce x402 gateway exists;
     // the price still shows, and agents pay over x402 as before.
     unset($build['variations']);
-
-    // Retired: its provider no longer offers it. The page and its reviews
-    // stay; buying does not.
-    if ($product->hasField('field_retired') && $product->get('field_retired')->value) {
-      $build['retired'] = [
-        '#markup' => '<div class="messages messages--warning listing-retired">' . $this->t('Retired: its provider no longer offers this. Reviews stay open.') . '</div>',
-        '#weight' => -6,
-      ];
-    }
 
     if (isset($build['field_network'])) {
       foreach (Element::children($build['field_network']) as $delta) {
@@ -222,7 +213,8 @@ final class ListingHooks {
   /**
    * Staff deleting a listing of a catalogue (Circle, Bazaar, PayAI) is a takedown: it is not imported again.
    *
-   * Listings Circle drops are retired, never deleted (CircleCatalogImporter).
+   * Listings a catalogue drops are unpublished, never deleted: their reviews
+   * wait for them to come back.
    */
   #[Hook('commerce_product_delete')]
   public function delete(ProductInterface $product): void {

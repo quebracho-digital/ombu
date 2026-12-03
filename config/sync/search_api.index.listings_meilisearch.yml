@@ -11,7 +11,6 @@ dependencies:
     - field.storage.commerce_product.field_provider
     - field.storage.commerce_product.field_provider_term
     - field.storage.commerce_product.field_rails
-    - field.storage.commerce_product.field_retired
     - field.storage.commerce_product.field_siwx
     - field.storage.commerce_product.field_source
     - field.storage.commerce_product.field_tags
@@ -108,14 +107,6 @@ field_settings:
     dependencies:
       config:
         - field.storage.commerce_product.field_rails
-  retired:
-    label: retired
-    datasource_id: 'entity:commerce_product'
-    property_path: field_retired
-    type: boolean
-    dependencies:
-      config:
-        - field.storage.commerce_product.field_retired
   role_access:
     label: 'Role-based access information'
     property_path: search_api_role_access

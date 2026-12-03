@@ -309,12 +309,11 @@ final class SimilarTest extends CommerceKernelTestBase {
     $listing = Product::create([
       'type' => 'listing',
       'title' => $title,
-      'status' => $published,
+      'status' => $published && !$retired,
       'stores' => [$this->store],
       'field_provider_term' => $this->term('listing_provider', $provider),
       'field_tags' => array_map(fn (string $tag) => $this->term('listing_tag', $tag), $tags),
       'field_source' => 'circle',
-      'field_retired' => $retired,
     ]);
     $listing->save();
     if ($vector !== NULL) {

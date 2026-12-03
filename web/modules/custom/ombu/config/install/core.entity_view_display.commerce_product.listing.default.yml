@@ -19,7 +19,6 @@ dependencies:
     - field.field.commerce_product.listing.field_provider
     - field.field.commerce_product.listing.field_provider_term
     - field.field.commerce_product.listing.field_rails
-    - field.field.commerce_product.listing.field_retired
     - field.field.commerce_product.listing.field_reviews
     - field.field.commerce_product.listing.field_seller_address
     - field.field.commerce_product.listing.field_seller_key
@@ -240,7 +239,6 @@ hidden:
   field_openapi: true
   field_output_schema: true
   field_provider: true
-  field_retired: true
   field_seller_address: true
   field_seller_key: true
   field_service: true

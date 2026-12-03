@@ -153,7 +153,7 @@ final class DiscoveryListingProcessor extends ListingProcessorBase {
     // Whatever happens next, an existing listing stays unless a check says no.
     $keep = $product ? (int) $product->id() : NULL;
     $hash = hash('sha256', json_encode([self::FORMAT, $r['hash']]));
-    if ($product && $product->get('field_source_hash')->value === $hash && !$product->get('field_retired')->value && !$this->stale($product)) {
+    if ($product && $product->get('field_source_hash')->value === $hash && $product->isPublished() && !$this->stale($product)) {
       return ['unchanged', $keep];
     }
     $budget = (int) $this->option($run, 'budget');
@@ -321,7 +321,6 @@ final class DiscoveryListingProcessor extends ListingProcessorBase {
       'field_provider_term' => $this->provider($r['provider'], $r['website']),
       'field_rails' => ['vanilla'],
       'field_siwx' => FALSE,
-      'field_retired' => FALSE,
       'field_source_hash' => $hash,
       'field_source' => $source,
       'field_markets' => [$source],

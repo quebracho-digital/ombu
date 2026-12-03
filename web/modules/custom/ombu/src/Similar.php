@@ -65,7 +65,7 @@ final class Similar {
   public const VIEWS = ['ombu_similar_meilisearch', 'ombu_similar'];
 
   /**
-   * Published, not retired listings and who sells each, as SQL.
+   * Published listings and who sells each, as SQL.
    *
    * A listing without a provider is its own. Both candidate lists cut at
    * 100 after keeping at most per_provider of each: one provider has more
@@ -74,9 +74,8 @@ final class Similar {
    */
   private const LIVE = "SELECT l.product_id, COALESCE(p.field_provider_term_target_id, -l.product_id) provider
     FROM {commerce_product_field_data} l
-    LEFT JOIN {commerce_product__field_retired} r ON r.entity_id = l.product_id AND r.deleted = 0
     LEFT JOIN {commerce_product__field_provider_term} p ON p.entity_id = l.product_id AND p.deleted = 0
-    WHERE l.type = 'listing' AND l.status = 1 AND l.default_langcode = 1 AND COALESCE(r.field_retired_value, 0) = 0";
+    WHERE l.type = 'listing' AND l.status = 1 AND l.default_langcode = 1";
 
   /**
    * How long a server's answer to a ping is trusted, in seconds.
@@ -108,7 +107,7 @@ final class Similar {
   }
 
   /**
-   * Published, not retired listings like this one: id => score, best first.
+   * Published listings like this one: id => score, best first.
    */
   public function scores(int $id): array {
     return array_map(fn (array $why) => $why['score'], $this->explain($id));
@@ -172,9 +171,8 @@ final class Similar {
     // Who sells each, and only those people can buy.
     $providers = $this->database->query(
       "SELECT l.product_id, p.field_provider_term_target_id FROM {commerce_product_field_data} l
-       LEFT JOIN {commerce_product__field_retired} r ON r.entity_id = l.product_id
        LEFT JOIN {commerce_product__field_provider_term} p ON p.entity_id = l.product_id
-       WHERE l.product_id IN (:ids[]) AND l.status = 1 AND COALESCE(r.field_retired_value, 0) = 0",
+       WHERE l.product_id IN (:ids[]) AND l.status = 1",
       [':ids[]' => array_keys($why)],
     )->fetchAllKeyed();
     $out = [];

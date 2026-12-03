@@ -115,12 +115,11 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
       'field_http_method' => 'GET',
       'field_source' => 'bazaar',
       'field_markets' => ['bazaar'],
-      'field_retired' => FALSE,
     ]);
     $counts = $this->import([$this->item('/v1/weather')]);
     $this->assertSame(0, $counts['retired']);
     $other = Product::load($other->id());
-    $this->assertFalse((bool) $other->get('field_retired')->value);
+    $this->assertTrue($other->isPublished());
     $this->assertSame(['bazaar'], array_column($other->get('field_markets')->getValue(), 'value'));
   }
 
@@ -141,7 +140,7 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
     $this->assertSame('listing_tag', $listing->get('field_tags')->entity->bundle());
     $operation = json_decode($listing->get('field_openapi')->value, TRUE);
     $this->assertSame('Weather now', $operation['summary']);
-    $this->assertFalse((bool) $listing->get('field_retired')->value);
+    $this->assertTrue($listing->isPublished());
   }
 
   /**
@@ -224,11 +223,10 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
     $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
     $this->assertSame(1, $this->import([$this->item('/v1/weather')])['retired']);
     $gone = $this->listing('/v1/forecast');
-    $this->assertTrue((bool) $gone->get('field_retired')->value);
-    $this->assertTrue($gone->isPublished());
+    $this->assertFalse($gone->isPublished());
 
     $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
-    $this->assertFalse((bool) $this->listing('/v1/forecast')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/v1/forecast')->isPublished());
   }
 
   /**
@@ -254,12 +252,12 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
     $counts = $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
     $this->assertSame(2, $counts['inactive']);
     $this->assertSame(2, $counts['retired']);
-    $this->assertTrue((bool) $this->listing('/v1/forecast')->get('field_retired')->value);
+    $this->assertFalse($this->listing('/v1/forecast')->isPublished());
 
     $this->paid = [];
     $counts = $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
     $this->assertSame(2, $counts['updated']);
-    $this->assertFalse((bool) $this->listing('/v1/forecast')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/v1/forecast')->isPublished());
     $this->assertSame('paid', $this->listing('/v1/forecast')->get('field_activity')->value);
   }
 
@@ -341,7 +339,7 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
     $kept = $this->listing('/v1/weather');
     $this->assertSame($wallet, $kept->get('field_pay_to')->value);
     $this->assertStringNotContainsString('1111111111', (string) $kept->get('field_accepts')->value);
-    $this->assertTrue((bool) $kept->get('field_retired')->value);
+    $this->assertFalse($kept->isPublished());
     // The same answer next time is refused again, not slipped in.
     $this->assertSame(1, $this->import([$moved])['wallet_changed']);
     $this->assertSame($wallet, $this->listing('/v1/weather')->get('field_pay_to')->value);
@@ -356,7 +354,7 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
     $this->import([$moved]);
     $back = $this->listing('/v1/weather');
     $this->assertSame('0x1111111111111111111111111111111111111111', $back->get('field_pay_to')->value);
-    $this->assertFalse((bool) $back->get('field_retired')->value);
+    $this->assertTrue($back->isPublished());
   }
 
   /**
@@ -379,7 +377,7 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
     // would have written, is taken down.
     $kept = $this->listing('/v1/weather');
     $this->assertSame($wallet, $kept->get('field_pay_to')->value);
-    $this->assertFalse((bool) $kept->get('field_retired')->value);
+    $this->assertTrue($kept->isPublished());
     $this->assertStringNotContainsString('1111111111', (string) $kept->get('field_accepts')->value);
 
     // The other way round, on a resource nothing listed yet: neither entry
@@ -518,7 +516,7 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
     $skipped['accepts'][0]['scheme'] = 'upto';
     $counts = array_filter($this->import([$skipped, $this->item('/v1/weather'), $this->item('/v1/forecast')], options: ['max' => 2]));
     $this->assertSame(['unchanged' => 1, 'skipped' => 1], $counts);
-    $this->assertFalse((bool) $this->listing('/v1/forecast')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/v1/forecast')->isPublished());
   }
 
   /**
@@ -538,7 +536,7 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
       catch (\RuntimeException $e) {
         $this->assertStringContainsString('did not answer with a list', $e->getMessage());
       }
-      $this->assertFalse((bool) $this->listing('/v1/weather')->get('field_retired')->value);
+      $this->assertTrue($this->listing('/v1/weather')->isPublished());
     }
 
     // The importer, on the same answer, retires them all.
@@ -555,7 +553,7 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
     $counts = $this->import([$this->item('/v1/a')]);
     $this->assertSame(0, $counts['retired']);
     $this->assertSame('read 1, the run before read 4', $counts['retire_skipped']);
-    $this->assertFalse((bool) $this->listing('/v1/d')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/v1/d')->isPublished());
 
     $this->assertSame(3, $this->importer([$this->item('/v1/a')])['retired'], 'The importer retires them.');
   }
@@ -572,7 +570,7 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
     $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
     $counts = $this->import([]);
     $this->assertSame('read 0, the run before read 2', $counts['retire_skipped']);
-    $this->assertFalse((bool) $this->listing('/v1/forecast')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/v1/forecast')->isPublished());
     $this->assertSame([['value' => 'circle']], Product::load($mine->id())->get('field_markets')->getValue());
   }
 
@@ -665,7 +663,7 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
     $out = [];
     foreach ($storage->loadMultiple() as $p) {
       $values = [];
-      foreach (['title', 'field_endpoint', 'field_http_method', 'field_pay_to', 'field_accepts', 'field_input_schema', 'field_output_schema', 'field_provider', 'field_openapi', 'field_retired', 'field_source_hash', 'field_source', 'field_verified', 'field_activity', 'field_source_updated', 'field_siwx', 'field_docs_url', 'status'] as $field) {
+      foreach (['title', 'field_endpoint', 'field_http_method', 'field_pay_to', 'field_accepts', 'field_input_schema', 'field_output_schema', 'field_provider', 'field_openapi', 'field_source_hash', 'field_source', 'field_verified', 'field_activity', 'field_source_updated', 'field_siwx', 'field_docs_url', 'status'] as $field) {
         $values[$field] = $p->get($field)->value;
       }
       $values['body'] = $p->get('body')->value;

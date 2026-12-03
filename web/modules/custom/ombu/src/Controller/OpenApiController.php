@@ -121,12 +121,6 @@ final class OpenApiController implements ContainerInjectionInterface {
         ],
         ['name' => 'offset', 'in' => 'query', 'schema' => ['type' => 'integer', 'minimum' => 0, 'default' => 0]],
         [
-          'name' => 'retired',
-          'in' => 'query',
-          'description' => '1: include listings no longer offered.',
-          'schema' => ['type' => 'integer', 'enum' => [0, 1]],
-        ],
-        [
           'name' => 'openapi',
           'in' => 'query',
           'description' => '1: include each listing\'s OpenAPI operation.',
@@ -193,7 +187,7 @@ final class OpenApiController implements ContainerInjectionInterface {
    */
   private function sale($listing): ?array {
     $item = X402PriceItem::find($listing, 'full');
-    if (!$item || $listing->get('field_retired')->value) {
+    if (!$item || !$listing->isPublished()) {
       return NULL;
     }
     return [

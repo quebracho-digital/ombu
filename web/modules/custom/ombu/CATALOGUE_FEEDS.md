@@ -150,8 +150,8 @@ its test):
 - **The guards**: an empty or broken answer stops the run (nothing retired);
   a catalogue that reads nothing, or less than half of the last whole run
   (`ombu.{source}_read`), retires nothing and says so in `retire_skipped`.
-- **Retired, never deleted**: a listing the catalogue drops stays published
-  and open to reviews, not for sale; it comes back if the catalogue lists it
+- **Retired, never deleted**: a listing the catalogue drops is unpublished,
+  its reviews kept; it is published again if the catalogue lists it
   again. A listing staff delete stays deleted (`ombu.{source}_blocked`).
 - **One source per processor**: it never touches another source's listings.
 - **Discovery**: only what Ombú verified itself is listed (live 402, freeze

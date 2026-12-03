@@ -65,11 +65,8 @@ final class Sales {
       // fine until one sale passes 2^53 atomic units.
       $totals->addExpression('SUM(amount)', 'sum');
       $totals = $totals->execute()->fetchAssoc();
-      // What the market lists: published and not retired (a retired listing
-      // stays published, so its page still says why it is off sale).
-      $query = \Drupal::entityQuery('commerce_product')->accessCheck(TRUE)->condition('type', 'listing')->condition('status', 1);
-      $query->condition($query->orConditionGroup()->condition('field_retired', 0)->notExists('field_retired'));
-      $count = $query->count()->execute();
+      // What the market lists: the published listings.
+      $count = \Drupal::entityQuery('commerce_product')->accessCheck(TRUE)->condition('type', 'listing')->condition('status', 1)->count()->execute();
       $build['stats'] = [
         '#theme' => 'item_list',
         '#attributes' => ['class' => ['ombu-sales__stats']],

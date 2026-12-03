@@ -107,7 +107,7 @@ final class ListingSkills implements SkillProviderInterface {
   }
 
   /**
-   * The listing a service sells now: published, not retired, priced.
+   * The listing a service sells now: published and priced.
    *
    * The newest one if there are several. NULL for a service Ombú does not
    * run and for one with nothing for sale.
@@ -121,15 +121,11 @@ final class ListingSkills implements SkillProviderInterface {
     // the published filter is explicit: the card must not depend on who asks.
     // ProductSkill still checks view access when the listing is sold.
     $query = $storage->getQuery()->accessCheck(FALSE);
-    $notRetired = $query->orConditionGroup()
-      ->notExists('field_retired')
-      ->condition('field_retired', 0);
     $ids = $query
       ->condition('type', 'listing')
       ->condition('status', 1)
       ->condition('field_service', $service)
       ->condition('field_x402_price.enabled', 1)
-      ->condition($notRetired)
       ->sort('product_id', 'DESC')
       ->range(0, 1)
       ->execute();

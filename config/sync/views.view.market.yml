@@ -335,13 +335,6 @@ display:
                 weights:
                   build: 50
                 settings: {  }
-        retired:
-          id: retired
-          table: search_api_index_listings_meilisearch
-          field: retired
-          plugin_id: search_api_boolean
-          value: '0'
-          exposed: false
         facets_wallet:
           id: facets_wallet
           table: search_api_index_listings_meilisearch

@@ -65,13 +65,6 @@ display:
           plugin_id: search_api_boolean
           operator: '='
           value: '1'
-        retired:
-          id: retired
-          table: search_api_index_listings
-          field: retired
-          plugin_id: search_api_boolean
-          operator: '='
-          value: '0'
       style:
         type: ombu_cards
         options:

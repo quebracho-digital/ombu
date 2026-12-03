@@ -165,7 +165,7 @@ final class SellersTest extends CommerceKernelTestBase {
    */
   public function testRetiredListingIsNotForSale(): void {
     $listing = $this->listing('ping', 'seller_ping', '0.0001');
-    $listing->set('field_retired', TRUE)->save();
+    $listing->setUnpublished()->save();
     $response = $this->container->get('http_kernel')->handle(Request::create("/x402/commerce_product/{$listing->id()}/full", 'POST', content: '{}'));
     $this->assertSame(403, $response->getStatusCode(), $response->getContent());
   }
@@ -358,7 +358,7 @@ final class SellersTest extends CommerceKernelTestBase {
     $over = json_decode($this->buy($check, ['listing' => $target->id(), 'budget' => 0.01])->getContent(), TRUE);
     $this->assertSame('reject', $over['verdict']);
     $this->assertSame('Do not hire', $over['verdictLabel']);
-    $target->set('field_retired', TRUE)->save();
+    $target->setUnpublished()->save();
     $retired = json_decode($this->buy($check, ['listing' => $target->id()])->getContent(), TRUE);
     $this->assertSame('reject', $retired['verdict']);
     $this->assertSame('retired', $retired['reasons'][0]['kind']);

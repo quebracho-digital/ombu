@@ -40,8 +40,8 @@ use Symfony\Component\HttpFoundation\Response;
  * and values, so the same query string works on both: category, network
  * (CAIP-2 id), provider, payment (vanilla, gateway), tag, seller (ours,
  * circle). Each takes several values (name[]=a&name[]=b, or a,b): any of
- * them matches. limit (max 100), offset. Retired listings only with
- * retired=1; the operation of the provider's OpenAPI with openapi=1.
+ * them matches. limit (max 100), offset; the operation of the provider's
+ * OpenAPI with openapi=1.
  *
  * The response lists every facet's values with their counts and the URL
  * that adds each, so an agent narrows by following links; and links.html,
@@ -171,7 +171,7 @@ final class CatalogueController implements ContainerInjectionInterface {
   }
 
   /**
-   * Whether a /market query narrows the search: any filter, a search, retired.
+   * Whether a /market query narrows the search: any filter or a search.
    *
    * Only limit and offset page through it.
    */
@@ -185,7 +185,7 @@ final class CatalogueController implements ContainerInjectionInterface {
         }
       }
     }
-    return filter_var($query['retired'] ?? FALSE, FILTER_VALIDATE_BOOLEAN);
+    return FALSE;
   }
 
   /**
@@ -243,9 +243,6 @@ final class CatalogueController implements ContainerInjectionInterface {
         $group->addCondition($field, $selected[$param], 'IN');
         $query->addConditionGroup($group);
       }
-    }
-    if (!$request->query->getBoolean('retired')) {
-      $query->addCondition('retired', FALSE);
     }
     $query->setOption('search_api_facets', array_map(fn($field) => [
       'field' => $field,
@@ -360,7 +357,6 @@ final class CatalogueController implements ContainerInjectionInterface {
           'source' => $product->get('field_source')->value,
           'verified' => (bool) $product->get('field_verified')->value,
           'rating' => $rating,
-          'retired' => (bool) $product->get('field_retired')->value,
         ] + ($request->query->getBoolean('openapi') ? [
           'openapi' => json_decode((string) $product->get('field_openapi')->value, TRUE),
         ] : []),

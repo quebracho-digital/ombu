@@ -70,7 +70,7 @@ them by changing the path; each points to the other (`Link` header,
 
 The JSON lists every facet's values with their counts and the `url` that
 adds each, so an agent narrows a search by following links. Also: `limit`
-(at most 100), `offset`, `retired=1` (listings Circle no longer offers),
+(at most 100), `offset`,
 `openapi=1` (each listing's OpenAPI operation).
 
 Agents find it without being told: every page sends `Link` headers to
@@ -356,8 +356,8 @@ unblock a wallet at `/admin/ombu/screening`, with a confirmation each time.
   and sellers and reviewers answer for what they publish.
 - `/contact/report`: anyone reports abuse; every listing links to it.
   Staff can delete any listing, and a deleted Circle listing is not
-  imported again. A listing its provider withdraws is not deleted: it stays,
-  retired, not for sale, its reviews open.
+  imported again. A listing its provider withdraws is not deleted: it is
+  unpublished, its reviews kept for when it comes back.
 - `/contact/withdrawal`: the withdrawal button, for Ombú's own sales,
   refunded by hand to the wallet that paid.
 - Messages are kept on the site (`contact_storage`,

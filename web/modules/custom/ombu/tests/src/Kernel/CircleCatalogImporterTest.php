@@ -81,12 +81,11 @@ final class CircleCatalogImporterTest extends CommerceKernelTestBase {
       'field_http_method' => 'GET',
       'field_source' => 'bazaar',
       'field_markets' => ['bazaar'],
-      'field_retired' => FALSE,
     ]);
     $counts = $this->import([$this->item('/v1/weather')]);
     $this->assertSame(0, $counts['retired']);
     $other = Product::load($other->id());
-    $this->assertFalse((bool) $other->get('field_retired')->value);
+    $this->assertTrue($other->isPublished());
     $this->assertSame(['bazaar'], array_column($other->get('field_markets')->getValue(), 'value'));
   }
 
@@ -107,7 +106,7 @@ final class CircleCatalogImporterTest extends CommerceKernelTestBase {
     $this->assertSame('listing_tag', $listing->get('field_tags')->entity->bundle());
     $operation = json_decode($listing->get('field_openapi')->value, TRUE);
     $this->assertSame('Weather now', $operation['summary']);
-    $this->assertFalse((bool) $listing->get('field_retired')->value);
+    $this->assertTrue($listing->isPublished());
   }
 
   /**
@@ -160,12 +159,10 @@ final class CircleCatalogImporterTest extends CommerceKernelTestBase {
     $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
     $this->assertSame(1, $this->import([$this->item('/v1/weather')])['retired']);
     $gone = $this->listing('/v1/forecast');
-    $this->assertTrue((bool) $gone->get('field_retired')->value);
-    // Still published: its page and reviews stay.
-    $this->assertTrue($gone->isPublished());
+    $this->assertFalse($gone->isPublished());
 
     $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
-    $this->assertFalse((bool) $this->listing('/v1/forecast')->get('field_retired')->value);
+    $this->assertTrue($this->listing('/v1/forecast')->isPublished());
   }
 
   /**

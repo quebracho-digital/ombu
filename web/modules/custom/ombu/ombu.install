@@ -774,3 +774,27 @@ function ombu_update_10042(): void {
   _ombu_llms_txt();
 }
 
+
+/**
+ * A retired listing is an unpublished one: Drupal's own status says it.
+ *
+ * Runs before the config import of the same deploy, which deletes
+ * field_retired. Its reviews stay, kept for when the listing comes back.
+ */
+function ombu_update_10043(): string {
+  $db = \Drupal::database();
+  if (!$db->schema()->tableExists('commerce_product__field_retired')) {
+    return 'No field_retired: nothing to move.';
+  }
+  $ids = $db->query("SELECT entity_id FROM {commerce_product__field_retired} WHERE field_retired_value = 1 AND deleted = 0")->fetchCol();
+  $storage = \Drupal::entityTypeManager()->getStorage('commerce_product');
+  foreach (array_chunk($ids, 200) as $chunk) {
+    foreach ($storage->loadMultiple($chunk) as $product) {
+      if ($product->isPublished()) {
+        $product->setUnpublished()->save();
+      }
+    }
+    $storage->resetCache($chunk);
+  }
+  return count($ids) . ' retired listings unpublished.';
+}

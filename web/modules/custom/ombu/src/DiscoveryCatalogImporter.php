@@ -308,7 +308,7 @@ final class DiscoveryCatalogImporter implements CatalogImporterInterface {
       }
     };
     $hash = hash('sha256', json_encode([self::FORMAT, $r['hash']]));
-    if ($product && $product->get('field_source_hash')->value === $hash && !$product->get('field_retired')->value && !$this->stale($product)) {
+    if ($product && $product->get('field_source_hash')->value === $hash && $product->isPublished() && !$this->stale($product)) {
       $keep();
       return 'unchanged';
     }
@@ -505,7 +505,6 @@ final class DiscoveryCatalogImporter implements CatalogImporterInterface {
       'field_provider_term' => $this->provider($r['provider'], $r['website']),
       'field_rails' => ['vanilla'],
       'field_siwx' => FALSE,
-      'field_retired' => FALSE,
       'field_source_hash' => $hash,
       'field_source' => $this->source,
       'field_markets' => [$this->source],
@@ -727,15 +726,13 @@ final class DiscoveryCatalogImporter implements CatalogImporterInterface {
     $query = $products->getQuery()->accessCheck(FALSE)
       ->condition('type', 'listing')
       ->condition('field_source', $this->source);
-    $ids = $query->condition($query->orConditionGroup()
-      ->notExists('field_retired')
-      ->condition('field_retired', 0))
+    $ids = $query->condition('status', 1)
       ->execute();
     $n = 0;
     foreach ($products->loadMultiple($ids) as $product) {
       $key = strtoupper((string) $product->get('field_http_method')->value) . ' ' . $product->get('field_endpoint')->value;
       if (!isset($seen[$key])) {
-        $product->set('field_retired', TRUE)->save();
+        $product->setUnpublished()->save();
         $n++;
       }
     }

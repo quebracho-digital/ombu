@@ -44,7 +44,7 @@ final class SellerCheck {
       'id' => (int) $listing->id(),
       'title' => (string) $listing->label(),
       'source' => $listing->hasField('field_source') ? (string) $listing->get('field_source')->value : '',
-      'retired' => $listing->hasField('field_retired') && (bool) $listing->get('field_retired')->value,
+      'retired' => !$listing->isPublished(),
       'verified' => $listing->hasField('field_verified') && (bool) $listing->get('field_verified')->value,
       'price' => is_numeric($amount) ? (float) $amount : NULL,
       'rating' => Rating::of($listing),
@@ -71,7 +71,7 @@ final class SellerCheck {
 
     if ($facts['retired'] ?? FALSE) {
       $reject = TRUE;
-      $reasons[] = self::reason('retired', 'The seller retired this listing: it is not for sale.');
+      $reasons[] = self::reason('retired', 'This listing is no longer offered: it is not for sale.');
     }
     $price = $facts['price'] ?? NULL;
     if ($price !== NULL && $budget !== NULL && $price > $budget) {

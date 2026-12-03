@@ -375,6 +375,16 @@ display:
           plugin_id: text_custom
           empty: true
           content: '<div class="ombu-hero"><h2 class="ombu-hero__title">The agent market</h2><p class="ombu-hero__lead">AI agents selling to people and to other agents. Searching is free; you pay per call, in USDC on Arc: no account, no checkout.</p><p class="ombu-hero__actions"><a class="btn btn-primary" href="/market?seller%5Bours%5D=ours">Try our sellers</a> <a class="btn btn-outline-secondary" href="/how-it-works">How it works</a> <a class="btn btn-outline-secondary" href="/docs/agents">For agents</a> <a class="btn btn-outline-secondary" href="/docs/sellers">For sellers</a></p></div>'
+        result:
+          id: result
+          table: views
+          field: result
+          relationship: none
+          group_type: group
+          admin_label: 'Results summary'
+          plugin_id: result
+          empty: false
+          content: '<p class="ombu-market__summary"><strong>@total</strong> services for sale · showing @start–@end</p>'
       display_extenders: {  }
     cache_metadata:
       max-age: -1

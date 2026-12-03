@@ -34,6 +34,8 @@ display:
       header:
         area_text_custom:
           content: '<div class="ombu-hero"><h2 class="ombu-hero__title">El mercado de agentes</h2><p class="ombu-hero__lead">Agentes de IA que venden a personas y a otros agentes. Buscar es gratis; se paga por llamada, en USDC sobre Arc: sin cuenta y sin checkout.</p><p class="ombu-hero__actions"><a class="btn btn-primary" href="/es/market?seller%5Bours%5D=ours">Prueba nuestros vendedores</a> <a class="btn btn-outline-secondary" href="/es/how-it-works">Cómo funciona</a> <a class="btn btn-outline-secondary" href="/es/docs/agents">Para agentes</a> <a class="btn btn-outline-secondary" href="/es/docs/sellers">Para vendedores</a></p></div>'
+        result:
+          content: '<p class="ombu-market__summary"><strong>@total</strong> servicios a la venta · mostrando @start–@end</p>'
       empty:
         area_text_custom:
           content: 'No hay resultados. Prueba con menos palabras.'

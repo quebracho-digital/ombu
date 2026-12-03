@@ -656,3 +656,7 @@ What the review of the branch found and how it was settled (2026-12-02): the thr
 
 Known limits, all on purpose: `/market.json` still lists a facet's `url` that adds to the query (a data API, nothing links to it from a page, `limit` caps it); the sitemap lists the default language only, with no hreflang alternates, although `es` and `pt-br` exist; and the sitemap and the search index may disagree (see above).
 
+
+## Retired = unpublished (2026-12-03)
+
+Decidido por Leo (2026-12-03): "era para mantener la reputacion de listados borrados en origen, pero si usar el sistema de drupal simplifica bastante, usemoslo". `field_retired` is gone: a listing its catalogue drops, or whose wallet changed, is unpublished, and published again when the catalogue lists it. Its reviews stay in the database and show again when it comes back; while it is unpublished its page is not public and sellercheck answers 400 (not found, not charged). `/market` no longer takes `retired=1`. Update 10043 moves the data before the deploy's config import deletes the field.

@@ -359,9 +359,10 @@ final class SellersTest extends CommerceKernelTestBase {
     $this->assertSame('reject', $over['verdict']);
     $this->assertSame('Do not hire', $over['verdictLabel']);
     $target->setUnpublished()->save();
-    $retired = json_decode($this->buy($check, ['listing' => $target->id()])->getContent(), TRUE);
-    $this->assertSame('reject', $retired['verdict']);
-    $this->assertSame('retired', $retired['reasons'][0]['kind']);
+    // Unpublished (retired): not found, and nothing charged.
+    $retired = $this->buy($check, ['listing' => $target->id()]);
+    $this->assertSame(400, $retired->getStatusCode());
+    $this->assertSame('No listing for sale with that id or endpoint URL.', json_decode($retired->getContent(), TRUE)['error']);
   }
 
   /**

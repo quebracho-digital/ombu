@@ -63,7 +63,11 @@ echo "Pulled: from here a failure leaves the site in maintenance mode."
 say "6. composer install (checks the git packages really moved)"
 remote "docker compose exec -T -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' web composer install --no-dev --no-interaction"
 
-if [ -n "$(remote "git diff --name-only $OLD HEAD -- Dockerfile deploy/Dockerfile deploy/*.conf deploy/compose.yaml")" ]; then
+# Paths from the top of the repository: remote() runs inside deploy/, where
+# a plain deploy/*.conf named deploy/deploy/*.conf and never matched, so the
+# container was not rebuilt when its Apache config changed. REBUILD=1 forces
+# it (a deploy whose config change an earlier run missed).
+if [ "${REBUILD:-0}" = 1 ] || [ -n "$(remote "git diff --name-only $OLD HEAD -- ':(top)Dockerfile' ':(top)deploy/Dockerfile' ':(top,glob)deploy/*.conf' ':(top)deploy/compose.yaml'")" ]; then
   say "6b. The image or compose changed: rebuild the web container"
   remote "docker compose up -d --build web"
 fi

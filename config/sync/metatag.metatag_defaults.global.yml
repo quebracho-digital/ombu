@@ -23,3 +23,8 @@ tags:
   ombu_guide: /llms.txt
   ombu_api: /openapi.json
   og_image: '[current-page:ombu-image]'
+  og_image_width: '[current-page:ombu-image-width]'
+  og_image_height: '[current-page:ombu-image-height]'
+  og_image_type: '[current-page:ombu-image-type]'
+  og_image_alt: '[current-page:ombu-image-alt]'
+  twitter_cards_image_alt: '[current-page:ombu-image-alt]'

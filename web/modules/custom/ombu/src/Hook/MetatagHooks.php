@@ -30,6 +30,16 @@ final class MetatagHooks {
    */
   private const DEFAULT_IMAGE = 'images/blog/ombu-tree.jpg';
 
+  /**
+   * The default photo's size and description, as the networks want them.
+   */
+  private const DEFAULT_IMAGE_INFO = [
+    'width' => 1000,
+    'height' => 750,
+    'type' => 'image/jpeg',
+    'alt' => 'An ombú tree growing from the old walls of Rhodes Castle.',
+  ];
+
   public function __construct(
     private readonly RouteMatchInterface $routeMatch,
     private readonly RequestStack $requestStack,
@@ -62,6 +72,22 @@ final class MetatagHooks {
             'description' => $this->t('A plain-text preview of the post or the listing.'),
           ],
           'ombu-image' => $image,
+          'ombu-image-width' => [
+            'name' => $this->t('Ombú image width'),
+            'description' => $this->t('In pixels.'),
+          ],
+          'ombu-image-height' => [
+            'name' => $this->t('Ombú image height'),
+            'description' => $this->t('In pixels.'),
+          ],
+          'ombu-image-type' => [
+            'name' => $this->t('Ombú image type'),
+            'description' => $this->t('Its MIME type.'),
+          ],
+          'ombu-image-alt' => [
+            'name' => $this->t('Ombú image description'),
+            'description' => $this->t("The photo's alternative text."),
+          ],
           'ombu-markdown' => [
             'name' => $this->t('Ombú Markdown address'),
             'description' => $this->t('The market search as Markdown; a post and a listing have their own link.'),
@@ -99,7 +125,11 @@ final class MetatagHooks {
         'ombu-url' => $this->url($entity, $market),
         'ombu-type' => $entity?->bundle() === 'blog' ? 'article' : 'website',
         'ombu-description' => $this->description($entity, $market),
-        'ombu-image' => $this->image($entity, $bubbleable_metadata),
+        'ombu-image' => $this->image($entity, $bubbleable_metadata)['url'],
+        'ombu-image-width' => (string) ($this->image($entity, $bubbleable_metadata)['width'] ?? '') ?: NULL,
+        'ombu-image-height' => (string) ($this->image($entity, $bubbleable_metadata)['height'] ?? '') ?: NULL,
+        'ombu-image-type' => $this->image($entity, $bubbleable_metadata)['type'] ?: NULL,
+        'ombu-image-alt' => $this->image($entity, $bubbleable_metadata)['alt'] ?: NULL,
         'ombu-markdown' => $this->markdown($market),
         default => NULL,
       };
@@ -139,16 +169,28 @@ final class MetatagHooks {
   }
 
   /**
-   * The post's photo, or Ombú's own, as an absolute address.
+   * The post's photo, or Ombú's own: absolute address, size, type, alt.
+   *
+   * X and the other networks show a large card more reliably when the size
+   * is declared, as the sites whose cards show do.
+   *
+   * @return array{url: string, width: int|null, height: int|null, type: string, alt: string}
+   *   The photo.
    */
-  private function image(?object $entity, BubbleableMetadata $metadata): string {
-    if ($entity?->bundle() === 'blog' && $entity->hasField('field_image') && ($file = $entity->get('field_image')->entity)) {
+  private function image(?object $entity, BubbleableMetadata $metadata): array {
+    if ($entity?->bundle() === 'blog' && $entity->hasField('field_image') && ($item = $entity->get('field_image')->first()) && ($file = $item->entity)) {
       $metadata->addCacheableDependency($file);
-      // Already absolute: the networks fetch it from outside.
-      return $file->createFileUrl(FALSE);
+      return [
+        // Already absolute: the networks fetch it from outside.
+        'url' => $file->createFileUrl(FALSE),
+        'width' => $item->width ? (int) $item->width : NULL,
+        'height' => $item->height ? (int) $item->height : NULL,
+        'type' => (string) $file->getMimeType(),
+        'alt' => (string) $item->alt,
+      ];
     }
     $path = $this->paths->getPath('module', 'ombu') . '/' . self::DEFAULT_IMAGE;
-    return Url::fromUri('base:' . $path, ['absolute' => TRUE])->toString();
+    return ['url' => Url::fromUri('base:' . $path, ['absolute' => TRUE])->toString()] + self::DEFAULT_IMAGE_INFO;
   }
 
   /**

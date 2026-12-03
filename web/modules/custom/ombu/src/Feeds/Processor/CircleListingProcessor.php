@@ -16,6 +16,7 @@ use Drupal\feeds\Feeds\Item\ItemInterface;
 use Drupal\ombu\Catalog\CatalogRun;
 use Drupal\ombu\CircleCatalogImporter;
 use Drupal\ombu\OpenApi;
+use Drupal\ombu\ResourceVerifierFactory;
 
 /**
  * Keeps the Circle Agent Marketplace catalogue as listings.
@@ -42,6 +43,15 @@ use Drupal\ombu\OpenApi;
  * The form a third party lists a service with (SellForm) still writes
  * through CircleCatalogImporter::upsert(): it is not a catalogue run.
  *
+ * Only what people pay is listed, as Bazaar and PayAI: with `min_transfers`
+ * (1 in the feed type), a payTo that received fewer incoming USDC transfers
+ * on the chains Ombú can read is `inactive`, not listed, and its listing
+ * retired by the clean stage until it is paid. The transfers are asked once
+ * per wallet per request, before the unchanged shortcut, so a whole run
+ * judges the listings that are there already too. A resource paid only on
+ * chains Ombú cannot read (Arc, Solana), or whose wallet the index did not
+ * answer for, stays listed as `unknown`: not judged is not unpaid.
+ *
  * @FeedsProcessor(
  *   id = "ombu_circle_listing",
  *   title = @Translation("Circle listing"),
@@ -65,17 +75,24 @@ final class CircleListingProcessor extends ListingProcessorBase {
   protected array $specs = [];
 
   /**
+   * Transfers asked in this request, by network|asset|payTo (NULL: failed).
+   *
+   * @var array<string, array|null>
+   */
+  protected array $transfers = [];
+
+  /**
    * {@inheritdoc}
    */
   public function defaultConfiguration() {
-    return ['source' => 'circle'];
+    return ['source' => 'circle', 'min_transfers' => 1];
   }
 
   /**
    * {@inheritdoc}
    */
   protected function outcomes(): array {
-    return ['created', 'updated', 'unchanged', 'skipped', 'ours', 'blocked', 'wallet_changed', 'retired'];
+    return ['created', 'updated', 'unchanged', 'skipped', 'ours', 'blocked', 'wallet_changed', 'inactive', 'retired'];
   }
 
   /**
@@ -91,6 +108,18 @@ final class CircleListingProcessor extends ListingProcessorBase {
   public function begin(FeedInterface $feed, CatalogRun $run): void {
     parent::begin($feed, $run);
     $this->specs = [];
+    $this->transfers = [];
+    // Without a node the check cannot run: stop before the first page, as
+    // Bazaar and PayAI do, rather than list everything unjudged.
+    if ((int) $this->option($run, 'min_transfers') > 0) {
+      try {
+        $this->container->get('ombu.transfer_history');
+      }
+      catch (\Throwable $e) {
+        $run->fail($e->getMessage());
+        throw new \RuntimeException($e->getMessage(), 0, $e);
+      }
+    }
   }
 
   /**
@@ -120,11 +149,15 @@ final class CircleListingProcessor extends ListingProcessorBase {
       }
       return ['ours', NULL];
     }
+    $activity = $this->activity($accepts, (int) $this->option($run, 'min_transfers'));
+    if ($activity === 'unpaid') {
+      return ['inactive', NULL];
+    }
     $keep = $product ? (int) $product->id() : NULL;
     $openApiUrl = $provider['openApiUrl'] ?? NULL;
     $operation = is_string($openApiUrl) && $openApiUrl !== '' ? $this->operation($openApiUrl, $entry, $r['url'], $method) : NULL;
     $hash = hash('sha256', json_encode([self::FORMAT, $entry, $operation]));
-    if ($product && $product->get('field_source_hash')->value === $hash && !$product->get('field_retired')->value) {
+    if ($product && $product->get('field_source_hash')->value === $hash && !$product->get('field_retired')->value && $product->get('field_activity')->value === $activity) {
       return ['unchanged', $keep];
     }
 
@@ -185,8 +218,7 @@ final class CircleListingProcessor extends ListingProcessorBase {
       'field_docs_url' => $provider['docsUrl'] ?? $provider['website'] ?? NULL,
       'field_source' => $this->source(),
       'field_verified' => FALSE,
-      // Circle is not checked on chain, as its importer never was.
-      'field_activity' => 'unknown',
+      'field_activity' => $activity,
       'field_source_updated' => $entry['lastUpdated'] ?? '',
       'field_category' => $this->term('listing_category', CircleCatalogImporter::categoryLabel((string) ($provider['category'] ?? 'OTHER'))),
       'field_tags' => array_map(fn($t) => $this->term('listing_tag', (string) $t), array_slice(is_array($provider['tags'] ?? NULL) ? $provider['tags'] : [], 0, 10)),
@@ -194,6 +226,53 @@ final class CircleListingProcessor extends ListingProcessorBase {
     ];
     $sku = $this->source() . '-' . substr(hash('sha256', $r['key']), 0, 16);
     return [$this->write($feed, $item, $product, $values, $sku, $price), $keep];
+  }
+
+  /**
+   * What the chain says of a resource's wallets: paid, unpaid or unknown.
+   *
+   * Paid when one exact USDC requirement on a chain Ombú reads has a payTo
+   * with at least $min incoming transfers; unpaid when every such payTo was
+   * answered for with fewer; unknown when there is none, a wallet was not
+   * answered for, or the check is off ($min 0).
+   */
+  private function activity(array $accepts, int $min): string {
+    if ($min <= 0) {
+      return 'unknown';
+    }
+    $assets = ResourceVerifierFactory::assets();
+    $judged = FALSE;
+    foreach ($accepts as $a) {
+      $network = (string) ($a['network'] ?? '');
+      $asset = (string) ($a['asset'] ?? '');
+      $payTo = (string) ($a['payTo'] ?? '');
+      if (($a['scheme'] ?? '') !== 'exact' || $payTo === '' || !in_array(strtolower("$network|$asset"), $assets, TRUE)) {
+        continue;
+      }
+      $key = strtolower("$network|$asset|$payTo");
+      if (!array_key_exists($key, $this->transfers)) {
+        try {
+          $this->transfers[$key] = ($this->container->get('ombu.transfer_history'))($network, $asset, $payTo);
+        }
+        catch (\Throwable $e) {
+          $this->loggerFactory->get('ombu')->notice('Transfers of @payTo on @network: @m', [
+            '@payTo' => $payTo,
+            '@network' => $network,
+            '@m' => $e->getMessage(),
+          ]);
+          $this->transfers[$key] = NULL;
+        }
+      }
+      $history = $this->transfers[$key];
+      if ($history === NULL) {
+        return 'unknown';
+      }
+      if ((int) ($history['count'] ?? 0) >= $min) {
+        return 'paid';
+      }
+      $judged = TRUE;
+    }
+    return $judged ? 'unpaid' : 'unknown';
   }
 
   /**

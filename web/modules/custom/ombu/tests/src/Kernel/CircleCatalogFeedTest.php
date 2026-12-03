@@ -25,7 +25,9 @@ use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
  * feed. One test runs the same fixtures through the importer and the feed
  * and compares what each left. The guards are the deliberate difference:
  * the importer retires every Circle listing on an empty or broken answer
- * and on a catalogue that shrinks by half; the feed does not.
+ * and on a catalogue that shrinks by half; the feed does not. The other
+ * difference is the on-chain check: the feed lists only resources whose
+ * wallet was paid; the comparison runs it with the check off.
  */
 #[Group('ombu')]
 #[RunTestsInSeparateProcesses]
@@ -34,6 +36,8 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
   private const SPEC_URL = 'https://api.example.com/openapi.json';
 
   private const SPEC = '{"paths": {"/v1/weather": {"get": {"summary": "Weather now"}}}}';
+
+  private const WALLET = '0x6302D9e6DBB22fEC3c350551568Bb39B4b35Ad57';
 
   /**
    * {@inheritdoc}
@@ -49,6 +53,23 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
    * How many times the spec was fetched.
    */
   private int $fetches = 0;
+
+  /**
+   * What the transfer index answers, by payTo (lowercase).
+   *
+   * A count, or NULL for a wallet it does not answer for. A payTo not here
+   * has 1.
+   *
+   * @var array<string, int|null>
+   */
+  private array $paid = [];
+
+  /**
+   * The wallets the transfer index was asked about, in order.
+   *
+   * @var string[]
+   */
+  private array $asked = [];
 
   /**
    * The last import's HTTP mock: what it was not asked for stays queued.
@@ -116,7 +137,7 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
     $this->assertSame(['gateway'], array_column($listing->get('field_rails')->getValue(), 'value'));
     $this->assertTrue((bool) $listing->get('field_siwx')->value);
     $this->assertSame('Web search research', $listing->get('field_category')->entity->label());
-    $this->assertSame('unknown', $listing->get('field_activity')->value, 'Circle is not checked on chain.');
+    $this->assertSame('paid', $listing->get('field_activity')->value, 'Its wallet was paid on chain.');
     $this->assertSame('listing_tag', $listing->get('field_tags')->entity->bundle());
     $operation = json_decode($listing->get('field_openapi')->value, TRUE);
     $this->assertSame('Weather now', $operation['summary']);
@@ -208,6 +229,98 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
 
     $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
     $this->assertFalse((bool) $this->listing('/v1/forecast')->get('field_retired')->value);
+  }
+
+  /**
+   * A resource whose wallet was never paid is not listed.
+   */
+  public function testAnUnpaidWalletIsNotListed(): void {
+    $this->paid[strtolower(self::WALLET)] = 0;
+    $counts = array_filter($this->import([$this->item('/v1/weather')]));
+    $this->assertSame(['inactive' => 1], $counts);
+    $this->assertSame(0, (int) $this->container->get('entity_type.manager')->getStorage('commerce_product')->getQuery()->accessCheck(FALSE)->count()->execute());
+  }
+
+  /**
+   * A listing whose wallet stops being paid is retired, and comes back.
+   *
+   * The check runs before the unchanged shortcut: an entry Circle did not
+   * change is judged again by what the chain says.
+   */
+  public function testUnpaidListingIsRetiredAndComesBack(): void {
+    $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
+
+    $this->paid = [strtolower(self::WALLET) => 0];
+    $counts = $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
+    $this->assertSame(2, $counts['inactive']);
+    $this->assertSame(2, $counts['retired']);
+    $this->assertTrue((bool) $this->listing('/v1/forecast')->get('field_retired')->value);
+
+    $this->paid = [];
+    $counts = $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
+    $this->assertSame(2, $counts['updated']);
+    $this->assertFalse((bool) $this->listing('/v1/forecast')->get('field_retired')->value);
+    $this->assertSame('paid', $this->listing('/v1/forecast')->get('field_activity')->value);
+  }
+
+  /**
+   * A listing first imported unjudged gets its activity on the next run.
+   */
+  public function testAnUnjudgedListingIsJudgedOnTheNextRun(): void {
+    $this->import([$this->item('/v1/weather')], options: ['min_transfers' => 0]);
+    $this->assertSame('unknown', $this->listing('/v1/weather')->get('field_activity')->value);
+    $this->assertSame(['updated' => 1], array_filter($this->import([$this->item('/v1/weather')])));
+    $this->assertSame('paid', $this->listing('/v1/weather')->get('field_activity')->value);
+    $this->assertSame(['unchanged' => 1], array_filter($this->import([$this->item('/v1/weather')])));
+  }
+
+  /**
+   * Paid only on a chain Ombú cannot read: listed, not judged, not asked.
+   */
+  public function testResourceOnUnreadableChainIsListedUnjudged(): void {
+    $arc = $this->item('/v1/weather');
+    $arc['accepts'][0]['network'] = 'eip155:5042';
+    $arc['accepts'][0]['asset'] = '0x3600000000000000000000000000000000000000';
+    $this->assertSame(['created' => 1], array_filter($this->import([$arc])));
+    $this->assertSame('unknown', $this->listing('/v1/weather')->get('field_activity')->value);
+    $this->assertSame([], $this->asked);
+  }
+
+  /**
+   * A wallet the index does not answer for is not judged unpaid.
+   */
+  public function testUnansweredWalletStaysListed(): void {
+    $this->import([$this->item('/v1/weather')]);
+    $this->paid[strtolower(self::WALLET)] = NULL;
+    $counts = $this->import([$this->item('/v1/weather')]);
+    $this->assertSame(0, $counts['retired']);
+    $this->assertSame(1, $counts['updated']);
+    $this->assertSame('unknown', $this->listing('/v1/weather')->get('field_activity')->value);
+  }
+
+  /**
+   * A wallet shared by a provider's listings is asked about once per run.
+   */
+  public function testWalletIsAskedAboutOncePerRun(): void {
+    $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast'), $this->item('/v1/news')]);
+    $this->assertSame([strtolower(self::WALLET)], $this->asked);
+  }
+
+  /**
+   * Without a node key the run stops before the first page.
+   */
+  public function testWithoutNodeKeyRunStops(): void {
+    putenv('ALCHEMY_API_KEY');
+    $this->container->set('http_client', $this->client([$this->item('/v1/weather')], NULL, NULL));
+    $this->container->set(PageFetcher::class, $this->fetcher(self::SPEC));
+    try {
+      $this->container->get('ombu.catalog_feeds')->import('circle');
+      $this->fail('The run went on without a node.');
+    }
+    catch (\Exception $e) {
+      $this->assertStringContainsString('ALCHEMY_API_KEY', $e->getMessage());
+    }
+    $this->assertSame(0, (int) $this->container->get('entity_type.manager')->getStorage('commerce_product')->getQuery()->accessCheck(FALSE)->count()->execute());
   }
 
   /**
@@ -526,11 +639,14 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
       }
       [$items, $options] = $run;
       $this->fetches = 0;
-      $counts = $importer ? $this->importer($items, max: $options['max'] ?? 0) : $this->import($items, options: $options);
-      // The feed also counts wallet changes, which the old importer never
-      // refused: a zero is the same answer.
-      if (($counts['wallet_changed'] ?? NULL) === 0) {
-        unset($counts['wallet_changed']);
+      // The importer never checked the chain: the feed, with the check off.
+      $counts = $importer ? $this->importer($items, max: $options['max'] ?? 0) : $this->import($items, options: $options + ['min_transfers' => 0]);
+      // The feed also counts wallet changes and unpaid wallets, which the old
+      // importer never refused: a zero is the same answer.
+      foreach (['wallet_changed', 'inactive'] as $outcome) {
+        if (($counts[$outcome] ?? NULL) === 0) {
+          unset($counts[$outcome]);
+        }
       }
       ksort($counts);
       $out[] = ['counts' => $counts, 'fetches' => $this->fetches, 'listings' => $this->snapshot()];
@@ -664,6 +780,14 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
   private function import(array $items, ?string $spec = self::SPEC, ?Response $logo = NULL, ?string $body = NULL, array $options = []): array {
     $this->container->set('http_client', $this->client($items, $logo, $body));
     $this->container->set(PageFetcher::class, $this->fetcher($spec));
+    $this->container->set('ombu.transfer_history', function (string $network, string $asset, string $payTo): array {
+      $this->asked[] = strtolower($payTo);
+      $count = array_key_exists(strtolower($payTo), $this->paid) ? $this->paid[strtolower($payTo)] : 1;
+      if ($count === NULL) {
+        throw new \RuntimeException('No answer.');
+      }
+      return ['count' => $count, 'newest' => NULL, 'transfers' => []];
+    });
     return $this->container->get('ombu.catalog_feeds')->import('circle', $options);
   }
 

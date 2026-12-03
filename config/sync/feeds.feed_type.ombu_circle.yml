@@ -24,5 +24,6 @@ parser_configuration: {  }
 processor: ombu_circle_listing
 processor_configuration:
   source: circle
+  min_transfers: 1
 custom_sources: {  }
 mappings: {  }

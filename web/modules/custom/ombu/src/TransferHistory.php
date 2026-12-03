@@ -19,6 +19,20 @@ use GuzzleHttp\ClientInterface;
 final class TransferHistory {
 
   /**
+   * The closure as a service (`ombu.transfer_history`), with the node key.
+   *
+   * @throws \RuntimeException
+   *   Without ALCHEMY_API_KEY.
+   */
+  public static function fromEnvironment(ClientInterface $http): \Closure {
+    $key = (string) getenv('ALCHEMY_API_KEY');
+    if ($key === '') {
+      throw new \RuntimeException('ALCHEMY_API_KEY is not set (.ddev/.env): the on-chain activity needs a node.');
+    }
+    return self::closure($http, $key);
+  }
+
+  /**
    * Builds the closure, through Alchemy's asset transfers.
    *
    * Asks for the 100 newest incoming transfers (newest first): a wallet that

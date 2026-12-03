@@ -111,6 +111,9 @@ feeds.processor.ombu_circle_listing:
     source:
       type: string
       label: 'Source and market of its listings'
+    min_transfers:
+      type: integer
+      label: 'Incoming USDC transfers payTo must have received (0 = not checked)'
 
 feeds.processor.ombu_discovery_listing:
   type: mapping

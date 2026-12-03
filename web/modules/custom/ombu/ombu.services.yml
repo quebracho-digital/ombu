@@ -14,6 +14,11 @@ services:
     class: Drupal\ombu\ResourceVerifier
     factory: ['Drupal\ombu\ResourceVerifierFactory', 'create']
     arguments: ['@http_client']
+  # fn(network, asset, payTo): the incoming USDC transfers, through Alchemy.
+  ombu.transfer_history:
+    class: Closure
+    factory: ['Drupal\ombu\TransferHistory', 'fromEnvironment']
+    arguments: ['@http_client']
   ombu.bazaar_importer:
     class: Drupal\ombu\DiscoveryCatalogImporter
     arguments:

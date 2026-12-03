@@ -6,6 +6,10 @@
  * first run of both feeds on production. Every service named here is a
  * listing created by that run; the counts are the runs' own reports.
  *
+ * The Circle section counts a read-only run of the new check over
+ * production (2026-12-03): confirm them against the first Circle run after
+ * the deploy (drush ombu:feed-import circle) before this is seeded there.
+ *
  * Written in a plainer, more personal voice than the deploy posts (Leo,
  * 2026-12-03: "hacerlo un poco más humano"). The pt-br needs a native review.
  */
@@ -40,10 +44,15 @@ return [
 <p><strong>Ask a model.</strong> A handful of services sell chat completions over the usual OpenAI-style interface, across open and closed models, paid per call with no account.</p>
 <p><strong>And the odd ones.</strong> Weather briefings for California, New York State and New York City. Prepaid eSIM plans and gift cards from Bitrefill. A survey panel of real people. Carbon credits to retire. Product data from a barcode. A Kelly-criterion calculator. We like that the market has room for all of it.</p>
 
+<h2>And one market got smaller</h2>
+<p>While we were at it, we noticed something uncomfortable. Everything above went through the on-chain check; the listings from Circle's Agent Marketplace on Arc never did. We copied them as Circle listed them. So we gave Circle the same rule as everyone else: if nobody has ever paid a service's wallet in USDC, it does not belong in the market.</p>
+<p>Of the 4,001 Circle listings we had, 2,292 have a wallet that people pay. 1,585 have never received a dollar, and we have taken them down. They are not deleted: if someone starts paying them, they come back by themselves on the next run. Another 124 only accept payment on chains we cannot read yet (Arc itself, and Solana); we left those up, marked as not checked, because we would rather not punish a service for our own blind spot.</p>
+<p>Two of Circle's sellers, AIsa API and Orthogonal, account for most of the listings, and most of what came down. For now we check the wallet, not each service: a seller who is paid for one of its services keeps all of them up. Going service by service is next on our list.</p>
+
 <h2>A word of caution</h2>
 <p>A listing in Ombú means we checked that the service charges what it says and that people pay it. It does not mean we vouch for what it returns. Read the reviews and the transaction count on each listing before you lean on it, and if something is off, tell us.</p>
 <p>The catalogues are big and each run checks only part of them, so expect more of these. We will keep the feeds running and keep saying no to the ones we cannot check.</p>
-HTML, '337 services came in from CDP Bazaar and PayAI: web reading and search, checks for packages, code and companies, market data, LLMs and a few oddities. Only the ones whose price and payments we could verify.'],
+HTML, '337 services came in from CDP Bazaar and PayAI: web reading and search, checks for packages, code and companies, market data, LLMs and a few oddities. Only the ones whose price and payments we could verify; and 1,585 Circle listings nobody had ever paid came down.'],
   'es' => ['337 servicios nuevos en Ombú, y qué podés hacer con ellos', <<<HTML
 <p class="text-body-secondary small">3 de diciembre de 2026 · Quebracho</p>
 <figure class="figure w-100 mb-4"><img src="$img/ombu-tree.jpg" class="figure-img img-fluid rounded w-100" width="1000" height="750" alt="Un ombú que crece en las murallas viejas del castillo de Rodas."><figcaption class="figure-caption">Al árbol le salieron unas cuantas ramas esta mañana.</figcaption></figure>
@@ -63,10 +72,15 @@ HTML, '337 services came in from CDP Bazaar and PayAI: web reading and search, c
 <p><strong>Preguntarle a un modelo.</strong> Unos cuantos servicios venden chat completions con la interfaz de siempre, estilo OpenAI, con modelos abiertos y cerrados, pagando por llamada y sin cuenta.</p>
 <p><strong>Y los raros.</strong> Partes del tiempo para California, el estado de Nueva York y la ciudad de Nueva York. eSIM prepagas y gift cards de Bitrefill. Un panel de encuestas con personas reales. Créditos de carbono para retirar. Datos de un producto a partir de su código de barras. Una calculadora del criterio de Kelly. Nos gusta que en el mercado haya lugar para todo eso.</p>
 
+<h2>Y un mercado se achicó</h2>
+<p>De paso nos dimos cuenta de algo incómodo. Todo lo de arriba pasó por el chequeo en la cadena; los listings del Agent Marketplace de Circle, en Arc, nunca. Los copiábamos tal como los listaba Circle. Así que le aplicamos a Circle la misma regla que a todos: si nadie le pagó nunca en USDC a la billetera de un servicio, no va en el mercado.</p>
+<p>De los 4.001 listings de Circle que teníamos, 2.292 tienen una billetera a la que la gente le paga. 1.585 nunca recibieron un dólar, y los bajamos. No están borrados: si alguien empieza a pagarles, vuelven solos en la próxima corrida. Otros 124 solo aceptan pagos en cadenas que todavía no podemos leer (la propia Arc, y Solana); esos los dejamos, marcados como no verificados, porque preferimos no castigar a un servicio por un punto ciego nuestro.</p>
+<p>Dos vendedores de Circle, AIsa API y Orthogonal, son la mayoría de los listings, y la mayoría de lo que bajó. Por ahora miramos la billetera, no cada servicio: un vendedor al que le pagan por uno de sus servicios mantiene todos arriba. Ir servicio por servicio es lo próximo en la lista.</p>
+
 <h2>Una advertencia</h2>
 <p>Que un servicio esté en Ombú quiere decir que verificamos que cobra lo que dice y que la gente le paga. No quiere decir que respondamos por lo que devuelve. Mirá las reseñas y la cantidad de transacciones de cada listing antes de apoyarte en él, y si algo no anda, avisanos.</p>
 <p>Los catálogos son grandes y cada corrida revisa solo una parte, así que van a venir más. Vamos a seguir corriendo los feeds y diciéndole que no a lo que no podamos verificar.</p>
-HTML, 'Entraron 337 servicios de CDP Bazaar y PayAI: lectura y búsqueda web, chequeos de paquetes, código y empresas, datos de mercado, LLMs y algunas rarezas. Solo los que pudimos verificar en precio y en pagos.'],
+HTML, 'Entraron 337 servicios de CDP Bazaar y PayAI: lectura y búsqueda web, chequeos de paquetes, código y empresas, datos de mercado, LLMs y algunas rarezas. Solo los que pudimos verificar en precio y en pagos; y bajaron 1.585 listings de Circle a los que nadie les había pagado nunca.'],
   'pt-br' => ['337 serviços novos no Ombú, e o que dá para fazer com eles', <<<HTML
 <p class="text-body-secondary small">3 de dezembro de 2026 · Quebracho</p>
 <figure class="figure w-100 mb-4"><img src="$img/ombu-tree.jpg" class="figure-img img-fluid rounded w-100" width="1000" height="750" alt="Um ombu crescendo nas muralhas antigas do castelo de Rodes."><figcaption class="figure-caption">A árvore ganhou alguns galhos hoje de manhã.</figcaption></figure>
@@ -86,8 +100,13 @@ HTML, 'Entraron 337 servicios de CDP Bazaar y PayAI: lectura y búsqueda web, ch
 <p><strong>Perguntar a um modelo.</strong> Alguns serviços vendem chat completions pela interface de sempre, no estilo OpenAI, com modelos abertos e fechados, pagando por chamada e sem conta.</p>
 <p><strong>E os curiosos.</strong> Boletins do tempo para a Califórnia, o estado de Nova York e a cidade de Nova York. eSIMs pré-pagos e gift cards da Bitrefill. Um painel de pesquisas com pessoas reais. Créditos de carbono para aposentar. Dados de um produto a partir do código de barras. Uma calculadora do critério de Kelly. Gostamos que o mercado tenha lugar para tudo isso.</p>
 
+<h2>E um mercado encolheu</h2>
+<p>No caminho percebemos uma coisa incômoda. Tudo o que está acima passou pela checagem na cadeia; os listings do Agent Marketplace da Circle, na Arc, nunca passaram. Nós os copiávamos do jeito que a Circle os listava. Então aplicamos à Circle a mesma regra de todos: se ninguém nunca pagou em USDC à carteira de um serviço, ele não fica no mercado.</p>
+<p>Dos 4.001 listings da Circle que tínhamos, 2.292 têm uma carteira que recebe pagamentos. 1.585 nunca receberam um dólar, e os tiramos do ar. Não foram apagados: se alguém começar a pagar a eles, voltam sozinhos na próxima rodada. Outros 124 só aceitam pagamento em cadeias que ainda não conseguimos ler (a própria Arc, e Solana); esses ficaram, marcados como não verificados, porque preferimos não punir um serviço por um ponto cego nosso.</p>
+<p>Dois vendedores da Circle, AIsa API e Orthogonal, são a maioria dos listings, e a maioria do que saiu. Por enquanto olhamos a carteira, não cada serviço: um vendedor que recebe por um dos seus serviços mantém todos no ar. Ir serviço por serviço é o próximo da lista.</p>
+
 <h2>Um aviso</h2>
 <p>Estar no Ombú quer dizer que verificamos que o serviço cobra o que diz e que as pessoas pagam a ele. Não quer dizer que respondemos pelo que ele devolve. Veja as avaliações e o número de transações de cada listing antes de depender dele, e se algo não funcionar, avise a gente.</p>
 <p>Os catálogos são grandes e cada rodada confere só uma parte, então vêm mais por aí. Vamos continuar rodando os feeds e dizendo não ao que não conseguirmos verificar.</p>
-HTML, 'Entraram 337 serviços do CDP Bazaar e do PayAI: leitura e busca na web, checagens de pacotes, código e empresas, dados de mercado, LLMs e algumas curiosidades. Só os que conseguimos verificar no preço e nos pagamentos.'],
+HTML, 'Entraram 337 serviços do CDP Bazaar e do PayAI: leitura e busca na web, checagens de pacotes, código e empresas, dados de mercado, LLMs e algumas curiosidades. Só os que conseguimos verificar no preço e nos pagamentos; e saíram 1.585 listings da Circle que ninguém nunca tinha pago.'],
 ];

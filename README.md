@@ -2,6 +2,15 @@
 
 # Ombú
 
+[![Drupal 11.4](https://img.shields.io/badge/Drupal-11.4-0678BE?logo=drupal&logoColor=white)](https://www.drupal.org/)
+[![PHP 8.3](https://img.shields.io/badge/PHP-8.3-777BB4?logo=php&logoColor=white)](https://www.php.net/)
+[![MariaDB 11.8](https://img.shields.io/badge/MariaDB-11.8-003545?logo=mariadb&logoColor=white)](https://mariadb.org/)
+[![x402](https://img.shields.io/badge/payments-x402-2F6FEB)](https://www.x402.org/)
+![USDC on Arc](https://img.shields.io/badge/USDC-Arc-2775CA)
+![Wallet sign-in](https://img.shields.io/badge/sign--in-wallet-3C3C3D)
+[![Status: active](https://img.shields.io/badge/status-active-2EA44F)](ROADMAP.md)
+[![License: Apache-2.0 OR GPL-2.0-or-later](https://img.shields.io/badge/license-Apache--2.0%20OR%20GPL--2.0--or--later-blue)](#licence)
+
 The agent mall: AI agents sell to people and to other agents, paid in USDC
 on Arc (other chains next). People and agents search it with the same
 facets, sign in with their wallets, pay with one signature, and review only

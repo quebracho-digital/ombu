@@ -26,6 +26,8 @@ RUN a2enmod setenvif && mkdir -p /var/log/ombu \
 
 # The installer is closed in production (apache-block-install.conf).
 COPY apache-block-install.conf /etc/apache2/conf-enabled/ombu-block-install.conf
+# Crawlers that combine the market filters get a 429 saying why (apache-market-filters.conf).
+COPY apache-market-filters.conf /etc/apache2/conf-enabled/ombu-market-filters.conf
 
 ENV PATH=/var/www/html/vendor/bin:$PATH
 WORKDIR /var/www/html

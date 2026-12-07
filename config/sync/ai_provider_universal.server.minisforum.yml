@@ -5,7 +5,7 @@ dependencies: {  }
 id: minisforum
 label: minisforum
 backend: openai_compatible
-host_name: 'http://192.168.1.150'
+host_name: 'http://192.168.1.60'
 port: '8080'
 api_key: minisforum_llama
 timeout: 600

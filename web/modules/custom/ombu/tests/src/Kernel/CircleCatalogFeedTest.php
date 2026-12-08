@@ -10,6 +10,7 @@ use Drupal\commerce_product\Entity\Product;
 use Drupal\commerce_product\Entity\ProductInterface;
 use Drupal\feeds\Entity\FeedType;
 use Drupal\ombu\CircleCatalogImporter;
+use Drupal\ombu\Hook\ListingHooks;
 use Drupal\Tests\commerce\Kernel\CommerceKernelTestBase;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
@@ -259,6 +260,26 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
     $this->assertSame(2, $counts['updated']);
     $this->assertTrue($this->listing('/v1/forecast')->isPublished());
     $this->assertSame('paid', $this->listing('/v1/forecast')->get('field_activity')->value);
+  }
+
+  /**
+   * Cron imports Circle through Feeds, so an unpaid listing stays retired.
+   *
+   * Cron ran ombu.circle_importer, which does not ask the chain: it
+   * published again what a Feeds run had retired (2026-12-08).
+   */
+  public function testCronKeepsAnUnpaidListingRetired(): void {
+    $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
+    $this->paid = [strtolower(self::WALLET) => 0];
+    $this->import([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
+    $this->assertFalse($this->listing('/v1/forecast')->isPublished());
+
+    $state = $this->container->get('state');
+    $state->set('ombu.circle_last', 0);
+    $this->stub([$this->item('/v1/weather'), $this->item('/v1/forecast')]);
+    $this->container->get('class_resolver')->getInstanceFromDefinition(ListingHooks::class)->cron();
+    $this->assertFalse($this->listing('/v1/forecast')->isPublished());
+    $this->assertGreaterThan(0, $state->get('ombu.circle_last'));
   }
 
   /**
@@ -776,6 +797,14 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
    * service answers.
    */
   private function import(array $items, ?string $spec = self::SPEC, ?Response $logo = NULL, ?string $body = NULL, array $options = []): array {
+    $this->stub($items, $spec, $logo, $body);
+    return $this->container->get('ombu.catalog_feeds')->import('circle', $options);
+  }
+
+  /**
+   * Answers the next run's requests: Circle, the specs, the chain.
+   */
+  private function stub(array $items, ?string $spec = self::SPEC, ?Response $logo = NULL, ?string $body = NULL): void {
     $this->container->set('http_client', $this->client($items, $logo, $body));
     $this->container->set(PageFetcher::class, $this->fetcher($spec));
     $this->container->set('ombu.transfer_history', function (string $network, string $asset, string $payTo): array {
@@ -786,7 +815,6 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
       }
       return ['count' => $count, 'newest' => NULL, 'transfers' => []];
     });
-    return $this->container->get('ombu.catalog_feeds')->import('circle', $options);
   }
 
   /**

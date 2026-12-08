@@ -46,11 +46,19 @@ final class ListingHooks {
     if (\Drupal::time()->getRequestTime() - $state->get('ombu.circle_last', 0) < 21600) {
       return;
     }
+    // The Feeds run, not ombu.circle_importer: only the Feeds processor asks
+    // the chain whether each wallet was paid (min_transfers). The importer
+    // published again, every 6 hours, the unpaid listings a Feeds run had
+    // retired (2026-12-08: 4110 listed instead of about 2500).
     try {
-      \Drupal::service('ombu.circle_importer')->import();
+      $counts = \Drupal::service('ombu.catalog_feeds')->import('circle');
+      $state->set('ombu.circle_last', \Drupal::time()->getRequestTime());
+      \Drupal::logger('ombu')->info('Circle catalogue import: @c', ['@c' => json_encode($counts)]);
     }
-    catch (\RuntimeException) {
-      // Another import is running; it records its own finish time.
+    catch (\RuntimeException $e) {
+      // Another import is running, or the run failed (no transfer index
+      // key, Circle down): it is tried again on the next cron.
+      \Drupal::logger('ombu')->warning('Circle catalogue import did not run: @m', ['@m' => $e->getMessage()]);
     }
   }
 

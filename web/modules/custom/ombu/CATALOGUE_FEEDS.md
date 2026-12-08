@@ -45,9 +45,10 @@ reading a page.
 
 Feeds' own ways run the same plugins and leave the same report: the feed's
 page (*Import*, as a batch), `drush feeds:import <fid>`, and cron. For cron,
-set the feed type's *Import period* (Circle: 6 hours, as its importer's cron
-today); Feeds then queues the feed and imports it page by page in its
-queue. Run cron from the system, not `automated_cron`.
+Ombú's own `ListingHooks::cron()` runs Circle's feed every 6 hours, whole, in
+the cron request (`CatalogFeeds::import('circle')`), since 2026-12-08. Feeds'
+*Import period* would queue it page by page instead; it stays off so the feed
+does not run twice. Run cron from the system, not `automated_cron`.
 
 ## Only listings whose transactions Ombú can see
 
@@ -238,8 +239,11 @@ implement `normalize()`); different rules need a processor of its own
 
 Not done yet; it is Leo's call (see the todo):
 
-1. Circle: set the feed type's import period to 6 hours, remove the
-   importer's cron from `ListingHooks::cron()`.
+1. Circle: done on 2026-12-08, Leo: "arregla el cron de circle antes del
+   deploy". `ListingHooks::cron()` runs the feed instead of the importer:
+   the importer, without the transfer check, published again every 6 hours
+   the unpaid listings a feed run had retired
+   (`testCronKeepsAnUnpaidListingRetired`).
 2. Point `WalletChanges::accept()` and `SellForm` (which writes through
    `CircleCatalogImporter::upsert()`) at the processors.
 3. Remove the importers, their commands and tests; keep the feeds' tests.

@@ -21,7 +21,7 @@ the cut line moves as we go.
 
 **The catalogue importers are on Feeds** (DECISIONS.md, *The catalogue importers are built on Feeds*). Feeds 3.2.0 is a dependency; Bazaar, PayAI and Circle are each a feed type with Ombú's fetcher, parser and processor, and every check of the importers has its place and its test there (the table is in DECISIONS.md). The feeds and the importers give the same counts and the same listings on the same fixtures (`testTheFeedAndTheImporterLeaveTheSame`), and on partial runs against the real Circle and Bazaar catalogues in dev. Circle's feed has the guards its importer lacked (an empty or broken answer, a catalogue that shrinks by half). How to run, compare and add a catalogue: `web/modules/custom/ombu/CATALOGUE_FEEDS.md`.
 
-Next, Leo's call: switch Circle's cron from its importer to its feed (import period 6 hours), point `WalletChanges` and `SellForm` at the processors, then remove the importers. Not on production yet (update 10039 installs Feeds and the feeds).
+Next, Leo's call: ~~switch Circle's cron from its importer to its feed~~ (done 2026-12-08: `ListingHooks::cron()` runs the feed), point `WalletChanges` and `SellForm` at the processors, then remove the importers. Not on production yet (update 10039 installs Feeds and the feeds).
 
 ## Where we left off — 2026-11-08
 

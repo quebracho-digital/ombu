@@ -1,8 +1,11 @@
 # Crawlers: the second line of defence (not applied)
 
 The site already tells crawlers how to read it (`/sitemap.xml`, `robots.txt`,
-canonical on filtered markdown views, `noindex` on filtered HTML ones, "How to crawl Ombú" in `/llms.txt`)
-and answers `429` to a crawler that asks for too many filtered views
+canonical on filtered markdown views, `noindex` on filtered HTML ones, "How to crawl Ombú" in `/llms.txt`),
+answers `410` to any URL with two or more filters together
+(`apache-market-filters.conf`, disallowed in robots.txt too; until 2026-12-08 a
+`429` that kept old queued combinations coming back every day), and answers
+`429` to a crawler that asks for too many filtered views
 (`CrawlerThrottleSubscriber`, `ombu.crawler`). That last part is courtesy: it
 counts by user agent, which a client chooses. A rate limit in front of Drupal
 costs the site nothing per request. These are the two places to put one; none

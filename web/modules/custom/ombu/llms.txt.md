@@ -17,7 +17,7 @@ Every page also answers in markdown, free: add `.md` to its URL ([terms.md]([sit
 
 ## How to crawl Ombú
 
-To read everything once, without walking the filters: take the listing pages from the [sitemap]([site:url]sitemap.xml) (each with its `.md`), or page through [the market as markdown]([site:url]market.md) with `?offset=N` (`limit` up to 100), or fetch [market.json]([site:url]market.json?limit=100) for the same listings with every filter value and its count. Do not combine filters: each combination only repeats listings you can already reach, there are thousands of combinations, and a filtered view lists no more filters. If you narrow, `category` and `network` are the useful ones. Filtered markdown views name the whole market as their canonical address, and a client that asks for many filtered views is answered `429` with `Retry-After`.
+To read everything once, without walking the filters: take the listing pages from the [sitemap]([site:url]sitemap.xml) (each with its `.md`), or page through [the market as markdown]([site:url]market.md) with `?offset=N` (`limit` up to 100), or fetch [market.json]([site:url]market.json?limit=100) for the same listings with every filter value and its count. Do not combine filters: each combination only repeats listings you can already reach, there are thousands of combinations, and a filtered view lists no more filters. If you narrow, `category` and `network` are the useful ones. Filtered markdown views name the whole market as their canonical address, a client that asks for many filtered views is answered `429` with `Retry-After`, and a URL with two or more filters together is answered `410`: drop it, it will not come back (`robots.txt` disallows it too).
 
 <!-- mcp -->
 ## MCP

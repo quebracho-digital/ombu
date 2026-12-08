@@ -2,3 +2,16 @@
 # Ombú: every listing, once, without walking the market's filters. (Added by
 # composer's scaffold, from scaffold/robots-additions.txt.)
 Sitemap: https://ombu.quebracho.digital/sitemap.xml
+
+# Two or more market filters together only repeat listings reachable one
+# filter at a time, and the combinations are endless: such URLs answer 410
+# (deploy/apache-market-filters.conf). One filter, a search and paging
+# (?offset=N) stay open. Every filter carries brackets (category[0]=…), so two
+# brackets in the query mean two filters.
+User-agent: *
+Disallow: /*market.md?*%5B*%5B
+Disallow: /*market.md?*[*[
+Disallow: /*market.json?*%5B*%5B
+Disallow: /*market.json?*[*[
+Disallow: /*market?*%5B*%5B
+Disallow: /*market?*[*[

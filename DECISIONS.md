@@ -670,3 +670,11 @@ Decidido por Leo (2026-12-04): "deberiamos cambiar esa politica, que pasa si es 
 - Every command let through is logged in `~/.config/ombu/ser5-unlock.log`. What was changed by hand goes into a commit afterwards, so prod equals the repo again at the next deploy.
 - The guard's refusal says all this, so nobody looks it up mid-emergency: Claude tells Leo the command it needs and why, Leo opens the glass, Claude retries.
 - Fridays still have no deploys. A hand change through the glass is not a deploy; the first one is the Apache rule of `6090ae5` (crawlers combining market filters).
+
+### Break glass used: 2026-12-08, the fact-check credential
+
+Leo opened it for 15 minutes ("credencial factcheck en el .env de producción"). The fact-check sellers had answered "Not available right now" for weeks: the checker on its server had been down since 2026-11-16 (its port was bound to an address the machine no longer had), and production never had `OMBU_FACTCHECK_API_AUTH`, nor did the checker have an `ombu` user. Done by hand, nothing in this repository changes:
+
+- The checker's server, its compose file (not in git; backup next to it): port bound to the machine's current LAN address; user `ombu` with role `factcheck_api`, its password generated there and kept in a 0600 file there, for Leo to copy into the password manager.
+- Production: one line, `OMBU_FACTCHECK_API_AUTH`, appended to `deploy/.env` (backup kept on the server), then `docker compose up -d web`. The secret never went through the chat.
+- Checked: `Settings::get('ombu_factcheck_api')` gives the .60 URL and user `ombu`; a claim posted from `ombu-web-1` with that credential answers 200.

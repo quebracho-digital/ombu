@@ -24,7 +24,7 @@ if (!isset($task)) {
   throw new \InvalidArgumentException('Usage: agent.php -- "<task>" [budget USDC] [site]');
 }
 $site = rtrim($site, '/');
-$llmUrl = getenv('LLM_URL') ?: 'http://192.168.1.150:8080/v1';
+$llmUrl = getenv('LLM_URL') ?: 'http://192.168.1.60:8080/v1';
 $llmKey = getenv('LLM_API_KEY') ?: getenv('LLAMA_API_KEY');
 $model = getenv('LLM_MODEL') ?: 'unsloth/Qwen3.6-35B-A3B-GGUF:UD-Q4_K_XL';
 const MAX_TURNS = 12;

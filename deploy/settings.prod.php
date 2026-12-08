@@ -30,7 +30,7 @@ $settings['trusted_host_patterns'] = [
 // resources stay https) and their IP (flood limits per visitor, not one for
 // everyone). Only the tunnel's host can reach this port.
 $settings['reverse_proxy'] = TRUE;
-$settings['reverse_proxy_addresses'] = ['192.168.1.150', '192.168.1.66'];
+$settings['reverse_proxy_addresses'] = ['192.168.1.60', '192.168.1.66'];
 // Only X-Forwarded-*: Drupal also trusts the standard Forwarded header by
 // default, which a visitor can send themselves, and which Cloudflare does not
 // set, so the per-visitor limit of refused payments could be dodged with it.
@@ -51,7 +51,7 @@ $settings['ombu_long_terms_model'] = 'openrouter.qwen_qwen3_6_35b_a3b';
 // its "ombu" user (role factcheck_api) over HTTP Basic on the LAN.
 if ($factcheck_auth = getenv('OMBU_FACTCHECK_API_AUTH')) {
   $settings['ombu_factcheck_api'] = [
-    'url' => getenv('OMBU_FACTCHECK_API_URL') ?: 'http://192.168.1.150:8088',
+    'url' => getenv('OMBU_FACTCHECK_API_URL') ?: 'http://192.168.1.60:8088',
     'auth' => explode(':', $factcheck_auth, 2),
   ];
 }

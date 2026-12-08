@@ -18,7 +18,7 @@ if (!Key::load('minisforum_llama')) {
 }
 $raw = getenv('LLM_MODEL') ?: 'unsloth/Qwen3.6-35B-A3B-GGUF:UD-Q4_K_XL';
 $servers = \Drupal::entityTypeManager()->getStorage('ai_universal_server');
-$server = $servers->load('minisforum') ?? $servers->create(['id' => 'minisforum', 'label' => 'minisforum', 'backend' => 'openai_compatible', 'host_name' => 'http://192.168.1.150', 'port' => '8080', 'api_key' => 'minisforum_llama', 'timeout' => 600]);
+$server = $servers->load('minisforum') ?? $servers->create(['id' => 'minisforum', 'label' => 'minisforum', 'backend' => 'openai_compatible', 'host_name' => 'http://192.168.1.60', 'port' => '8080', 'api_key' => 'minisforum_llama', 'timeout' => 600]);
 $filters = array_filter(array_map('trim', explode(',', (string) $server->get('model_filter'))));
 $server->set('model_filter', implode(', ', array_unique([...$filters, $raw])))->save();
 $model = 'minisforum.' . preg_replace('/[^a-z0-9]+/', '_', strtolower($raw));

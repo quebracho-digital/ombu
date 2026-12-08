@@ -11,6 +11,7 @@ Para arrancar una sesión nueva con contexto limpio. Leer en este orden: este ar
 
 ## Reglas de Leo que no se negocian
 - **El deploy a SER5 es commit, push, `git pull`, y solo después de que Leo diga "deploya"** (`scripts/deploy-ser5.sh`). Nunca scp, rsync, `docker cp` ni editar a mano en SER5 para llevar algo de Ombú (el hook `.claude/hooks/ser5-guard.sh` lo bloquea; scp y rsync para otras tareas siguen libres). El 25/11 lo rompí con el bloqueo de Apache y Leo se enojó: no repetirlo, ni siquiera por urgencia.
+- **Emergencia en SER5 (desde el 2026-12-04)**: la salida es de Leo. Abre una ventana desde el prompt con `! scripts/ser5-unlock 60 "<motivo>"`; el guard deja pasar los comandos a SER5 hasta que vence, y cada uno queda en `~/.config/ombu/ser5-unlock.log`. Lo cambiado a mano se commitea después. Claude nunca la abre ni la pide de otra forma: le dice a Leo qué comando necesita y por qué (DECISIONS.md, "SER5 break glass").
 - Commits locales sin pedir permiso, con rutas explícitas (nunca `git add -A`); push y tags solo con su OK.
 - Si Leo decide algo: registrarlo en `DECISIONS.md` en el mismo turno, citando sus palabras, y una línea en `~/Proyects/Quebracho/docs/inbox.md`.
 

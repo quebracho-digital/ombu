@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Break glass: lets Claude Code write to Ombú on SER5 for a while, past
+# .claude/hooks/ser5-guard.sh. Only Leo runs it, from the prompt with `!`
+# (the guard refuses any Claude command that names it or its file).
+#
+#   ! scripts/ser5-unlock 60 "site down: 502 on every page"   # minutes, reason
+#   ! scripts/ser5-unlock off                                  # close it early
+#   ! scripts/ser5-unlock                                      # status
+#
+# At most 240 minutes. Every command let through is logged in
+# ~/.config/ombu/ser5-unlock.log; what was changed by hand goes into a commit
+# afterwards (DECISIONS.md, "SER5 break glass").
+set -euo pipefail
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/ombu"
+file="$dir/ser5-unlock"
+log="$dir/ser5-unlock.log"
+mkdir -p "$dir"
+case "${1:-}" in
+  '')
+    if [ -f "$file" ] && [ "$(cut -d' ' -f1 "$file")" -gt "$(date +%s)" ]; then
+      echo "Open until $(date -d @"$(cut -d' ' -f1 "$file")" '+%H:%M'): $(cut -d' ' -f2- "$file")"
+    else
+      echo "Closed."
+    fi ;;
+  off)
+    rm -f "$file"
+    echo "$(date -Is) CLOSED by hand" >> "$log"
+    echo "Closed." ;;
+  *[!0-9]*) echo "Usage: ser5-unlock [minutes [reason] | off]" >&2; exit 1 ;;
+  *)
+    min=$1; [ "$min" -gt 240 ] && min=240
+    until=$(( $(date +%s) + min * 60 ))
+    reason="${2:-no reason given}"
+    echo "$until $reason" > "$file"
+    echo "$(date -Is) OPENED for $min min: $reason" >> "$log"
+    echo "Open for $min minutes, until $(date -d @"$until" '+%H:%M'). Log: $log" ;;
+esac

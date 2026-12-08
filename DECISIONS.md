@@ -660,3 +660,13 @@ Known limits, all on purpose: `/market.json` still lists a facet's `url` that ad
 ## Retired = unpublished (2026-12-03)
 
 Decidido por Leo (2026-12-03): "era para mantener la reputacion de listados borrados en origen, pero si usar el sistema de drupal simplifica bastante, usemoslo". `field_retired` is gone: a listing its catalogue drops, or whose wallet changed, is unpublished, and published again when the catalogue lists it. Its reviews stay in the database and show again when it comes back; while it is unpublished its page is not public and sellercheck answers 400 (not found, not charged). `/market` no longer takes `retired=1`. Update 10043 moves the data before the deploy's config import deletes the field.
+
+## SER5 break glass (2026-12-04)
+
+Decidido por Leo (2026-12-04): "deberiamos cambiar esa politica, que pasa si es una emergencia y tenemos que tocar prod a mano porque el sitio esta caido?", and on the proposal: "me parece bien, deberias actualizar la documentacion y protocolos". The rule stands: Ombú reaches SER5 by commit, push and `scripts/deploy-ser5.sh` (git pull), and the guard (`.claude/hooks/ser5-guard.sh`) blocks the rest. What changes is the way out of an emergency:
+
+- Only Leo opens it, from the prompt: `! scripts/ser5-unlock 60 "<reason>"` (minutes, at most 240). It writes `~/.config/ombu/ser5-unlock` with its expiry; the guard lets SER5 commands through until then and closes by itself. `! scripts/ser5-unlock off` closes it early; with no argument it says whether it is open.
+- Not a password said in the chat: Claude would see it and could repeat it, and a log, a page or another session could carry it. The guard refuses any Claude shell command that names the script, its file or the guard (even text that only mentions them: docs about it are written with the editor).
+- Every command let through is logged in `~/.config/ombu/ser5-unlock.log`. What was changed by hand goes into a commit afterwards, so prod equals the repo again at the next deploy.
+- The guard's refusal says all this, so nobody looks it up mid-emergency: Claude tells Leo the command it needs and why, Leo opens the glass, Claude retries.
+- Fridays still have no deploys. A hand change through the glass is not a deploy; the first one is the Apache rule of `6090ae5` (crawlers combining market filters).

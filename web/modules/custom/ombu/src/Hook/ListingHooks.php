@@ -43,9 +43,16 @@ final class ListingHooks {
     // the catalogue outgrows one cron run (2.9k listings, ~2026-10). Run cron
     // from the system, not automated_cron: an import is minutes of a
     // visitor's request.
-    if (\Drupal::time()->getRequestTime() - $state->get('ombu.circle_last', 0) < 21600) {
+    $now = \Drupal::time()->getRequestTime();
+    if ($now - $state->get('ombu.circle_last', 0) < 21600) {
       return;
     }
+    // A failed run waits an hour before the next try, so Circle or the
+    // transfer index being down is not asked again on every cron tick.
+    if ($now - $state->get('ombu.circle_attempt', 0) < 3600) {
+      return;
+    }
+    $state->set('ombu.circle_attempt', $now);
     // The Feeds run, not ombu.circle_importer: only the Feeds processor asks
     // the chain whether each wallet was paid (min_transfers). The importer
     // published again, every 6 hours, the unpaid listings a Feeds run had

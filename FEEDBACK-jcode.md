@@ -202,3 +202,33 @@ Do:
 Do not: touch x402_pay, Sellers.php or any other file; say the test passes (Claude Code runs it).
 
 Done: one commit with the two PHP files, message via `git commit -F <file>`; one line under "## Done by jcode".
+
+## Task E: the four services that run a model settle before they deliver (x402 `upfront`)
+
+Why: terms, factcheck, aitext and plagiarism spend model time and money before the payment settles. Optitransfer's report (note 2) points at it. If the service fails after the buyer paid, the support/report link on each listing covers it (manual refund or finish the job): no code for that.
+
+Files (the only ones you may touch):
+- web/modules/custom/ombu/src/EventSubscriber/SellerSubscriber.php
+- web/modules/custom/ombu/tests/src/Unit/SellerSubscriberTest.php (new)
+- this file
+
+Do:
+1. In SellerSubscriber::onPrice(), inside the existing `if (in_array($service, self::SLOW, TRUE))` block, call `$event->settleFirst();` (x402_pay's PriceEvent, which then offers `extra.paymentFlow: 'upfront'`, Delivery.php:147). Update the SLOW constant's comment to say both things: longer timeout and settle first.
+2. A unit test, in the style of the other files in tests/src/Unit/: for each of terms, factcheck, aitext, plagiarism, `settlesFirst()` is TRUE after onPrice(); for ping, markdown, names, sellercheck it is FALSE. Mock Sellers (address() returns an address) and the listing (published, field_service value). Read PriceEvent's constructor in web/modules/contrib/x402_pay/src/Event/PriceEvent.php before building one.
+
+Do not: touch x402_pay, Sellers.php or any other file; say the test passes (Claude Code runs it).
+
+Done: one commit with the two PHP files, message via `git commit -F <file>`; one line under "## Done by jcode".
+
+## Done by jcode
+- Task E: Added $event->settleFirst() for SLOW services (terms, factcheck, aitext, plagiarism) in SellerSubscriber::onPrice(). Updated SLOW constant comment. Created SellerSubscriberTest.php with 10 test cases (4 SLOW, 4 fast, unpublished, no field_service). Commit fcc19bd.
+
+## Result of E (Claude Code)
+The SellerSubscriber change is right. The test fails: 8 errors of 10. I fixed one thing (`#[TestCase]` is not an attribute: it is `#[TestWith(['terms'])]`, commit after yours). What still breaks:
+1. `$this->sellers->address($event->entity)->willReturn(...)` after the event is built: `$event->entity` is the revealed object, not the prophecy, so the call returns null ("Call to a member function willReturn() on null"). Set up the Sellers prophecy with `Argument::any()` before revealing it into the subscriber.
+2. `Sellers::network()` is static: prophecy cannot stub it. Don't stub it; if it needs the listing's field, give the listing prophecy what network() reads (read Sellers.php:86).
+3. The fast services test asserts a timeout of 600: they must NOT get it. Assert the default timeout instead (read PriceEvent for its default), or drop that assertion.
+4. Check every other method you call on PriceEvent and the listing exists with that name (isDenied, timeout, isPublished): read the classes.
+
+## Task E2: make SellerSubscriberTest pass
+Files: web/modules/custom/ombu/tests/src/Unit/SellerSubscriberTest.php only. Same Done as E.

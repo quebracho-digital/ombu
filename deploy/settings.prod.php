@@ -60,7 +60,21 @@ if ($factcheck_auth = getenv('OMBU_FACTCHECK_API_AUTH')) {
 // has no sendmail. The key is the one Stalwart relays with, from the env
 // only, so it never lands in exported config. ombu@quebracho.digital is a
 // verified sender in Brevo.
-if ($brevo_key = getenv('OMBU_BREVO_SMTP_KEY')) {
+// Proton's SMTP first (2026-12-11): the address and its SMTP token from the
+// env only. Brevo stays as the fallback while the key is set.
+if (($proton_user = getenv('OMBU_PROTON_SMTP_USER')) && ($proton_token = getenv('OMBU_PROTON_SMTP_TOKEN'))) {
+  $config['system.mail']['interface']['default'] = 'symfony_mailer';
+  $config['system.mail']['mailer_dsn'] = [
+    'scheme' => 'smtp',
+    'host' => 'smtp.protonmail.ch',
+    'user' => $proton_user,
+    'password' => $proton_token,
+    'port' => 587,
+    'options' => [],
+  ];
+  $config['system.site']['mail'] = $proton_user;
+}
+elseif ($brevo_key = getenv('OMBU_BREVO_SMTP_KEY')) {
   $config['system.mail']['interface']['default'] = 'symfony_mailer';
   $config['system.mail']['mailer_dsn'] = [
     'scheme' => 'smtp',

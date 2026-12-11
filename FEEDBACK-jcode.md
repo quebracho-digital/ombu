@@ -393,3 +393,6 @@ Not shippable yet; not pushed. ClaimCheck itself is right. Problems:
 
 ## Task G2: fix the five points above
 Same files as G, plus web/modules/custom/ombu/tests/src/Kernel/ClaimCheckTest.php (replace the unit test). Same Done.
+
+## Reminder for every task (Leo, 2026-12-11)
+Use Drupal's own APIs and the patterns already in this module: render arrays with #lazy_builder and cache metadata, services in ombu.services.yml, hooks as #[Hook] methods like the ones in src/Hook/, Kernel tests like those in tests/src/Kernel/. Before writing anything, find the same thing done in web/core or in this module and copy its shape. Never invent an attribute, a class or a method: if you can't find it in the code, it does not exist.

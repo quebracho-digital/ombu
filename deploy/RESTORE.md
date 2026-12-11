@@ -30,7 +30,9 @@ nightly backup.
    `settings.prod.php` and the seeds: `MARIADB_DATABASE/USER/PASSWORD`,
    `OMBU_HASH_SALT`, `OMBU_HOST`, `OMBU_PORT`, `MEILI_MASTER_KEY`,
    `X402_GAS_KEY`, `OMBU_SELLER_ADDRESS`, `OPENROUTER_API_KEY`,
-   `GROQ_API_KEY`, `FIREWORKS_API_KEY`, `OMBU_BREVO_SMTP_KEY`,
+   `GROQ_API_KEY`, `FIREWORKS_API_KEY`, `OMBU_PROTON_SMTP_USER` and
+   `OMBU_PROTON_SMTP_TOKEN` (mail through Proton; `OMBU_BREVO_SMTP_KEY` is
+   the fallback),
    `OMBU_FACTCHECK_API_AUTH` (and `OMBU_FACTCHECK_API_URL`),
    `CHAINALYSIS_API_KEY`. Without the hash salt, sessions and one-time
    links break on restore (a new one works, it just invalidates them).

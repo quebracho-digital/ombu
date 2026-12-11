@@ -27,6 +27,7 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
     'commerce_product', 'commerce_order', 'commerce_cart', 'commerce_number_pattern',
     'state_machine', 'profile', 'entity_reference_revisions', 'comment', 'taxonomy',
     'link', 'text', 'filter', 'options', 'key', 'x402_pay', 'ombu', 'file', 'image', 'wallet_auth',
+    'views', 'search_api', 'search_api_db',
   ];
 
   /**
@@ -37,8 +38,14 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
     $this->installEntitySchema('commerce_product');
     $this->installEntitySchema('commerce_product_variation');
     $this->installEntitySchema('taxonomy_term');
+    $this->installEntitySchema('search_api_task');
     $this->installSchema('wallet_auth', ['wallet_auth_wallet']);
-    $this->installConfig(['commerce_product', 'ombu']);
+    $this->installSchema('search_api', ['search_api_item']);
+    $this->installSchema('comment', ['comment_entity_statistics']);
+    $this->installConfig(['commerce_product', 'comment', 'search_api', 'ombu']);
+    \Drupal::moduleHandler()->loadInclude('ombu', 'install');
+    _ombu_config('optional', ['search_api.server.market_db', 'search_api.index.listings', 'views.view.market']);
+    \Drupal::service('router.builder')->rebuild();
     Role::create(['id' => AccountInterface::ANONYMOUS_ROLE, 'label' => 'Anonymous'])
       ->grantPermission('view commerce_product')
       ->save();

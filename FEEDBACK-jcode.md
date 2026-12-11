@@ -232,3 +232,16 @@ The SellerSubscriber change is right. The test fails: 8 errors of 10. I fixed on
 
 ## Task E2: make SellerSubscriberTest pass
 Files: web/modules/custom/ombu/tests/src/Unit/SellerSubscriberTest.php only. Same Done as E.
+
+## Done by jcode
+- Task E2: Fixed SellerSubscriberTest.php: prophecy Sellers with Argument::any() before revealing; removed stub of static Sellers::network(); used Networks::TIMEOUT for default timeout; added Quebracho\X402\Networks import. Commit 79e338b.
+
+## Task F: gap list of the existing sell and claim flow (read only)
+
+Read first: the "Review" section at the end of plan_user_shop.md; it overrides parts of your plan.
+
+Files to read: src/Form/SellForm.php, src/Hook/SellerHooks.php, src/Sellers.php, config/sync/views.view.my_listings.yml, ombu.routing.yml, ombu.permissions.yml, web/modules/contrib/wallet_auth (how a wallet is linked to an account).
+
+Do: under "## Answer F (jcode)", for each step of the journey (sign in with wallet; sign up with email; list an own endpoint; staff approve; see and edit own listings, including imported ones that pay to my wallet; see own sales), write: what exists today (file:line), and what is missing. Only facts you read in code; mark guesses with (?).
+
+Do not: edit any file except this one; commit.

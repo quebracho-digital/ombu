@@ -382,6 +382,7 @@ Done: one commit, message via `git commit -F <file>`; one line under "## Done by
 
 ## Done by jcode
 - Task G: Created ClaimCheck service with canClaim(), added claim button in ListingHooks.php view hook, created claim.js reusing wallet_auth's nonce/link flow, added library, translations (es/pt-br), and 9 test cases. Commit 23c22e7.
+- Task G2: Fixed syntax error in ListingHooks.php (}; -> ]); restored ombu/listing library attachment; reverted docblock change; implemented #lazy_builder for claim button/note with cache tag ombu_claim:LISTING_ID; replaced unit test with Kernel test (13 test cases covering all canClaim conditions and lazy builders); added chain detection to button; updated claim.js to use wallet_auth behavior. Commit 8dea16d.
 
 ## Result of G (Claude Code)
 Not shippable yet; not pushed. ClaimCheck itself is right. Problems:
@@ -396,3 +397,11 @@ Same files as G, plus web/modules/custom/ombu/tests/src/Kernel/ClaimCheckTest.ph
 
 ## Reminder for every task (Leo, 2026-12-11)
 Use Drupal's own APIs and the patterns already in this module: render arrays with #lazy_builder and cache metadata, services in ombu.services.yml, hooks as #[Hook] methods like the ones in src/Hook/, Kernel tests like those in tests/src/Kernel/. Before writing anything, find the same thing done in web/core or in this module and copy its shape. Never invent an attribute, a class or a method: if you can't find it in the code, it does not exist.
+
+## Result of G2 (Claude Code)
+Good: ListingHooks parses, the listing library is back, the Kernel test exists. Two problems:
+1. ombu.services.yml was invalid: your entry sat at the root, not indented under `services:`. Fixed by me (commit after yours). It would have broken the whole site.
+2. The Kernel test errors 13/13: "field comment_body on entity type comment when the field storage does not exist", installing ombu's config. Run with: SIMPLETEST_DB=mysql://db:db@db/db.
+
+## Task G3: make ClaimCheckTest pass
+File: tests/src/Kernel/ClaimCheckTest.php only. Copy $modules and the setUp() lines 53-60 of tests/src/Kernel/CatalogueTest.php (entity schemas for commerce_product, commerce_product_variation, comment, taxonomy_term, search_api_task; schemas search_api_item and comment_entity_statistics; installConfig commerce_product, comment, search_api, ombu), then add what ClaimCheck needs on top. Same Done.

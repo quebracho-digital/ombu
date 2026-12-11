@@ -11,7 +11,6 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Render\Element;
-use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Drupal\ombu\A2ui\A2uiException;
@@ -19,7 +18,6 @@ use Drupal\ombu\A2ui\ListingSurface;
 use Drupal\ombu\Cards;
 use Drupal\ombu\Chains;
 use Drupal\ombu\CircleCatalogImporter;
-use Drupal\ombu\ClaimCheck;
 use Drupal\ombu\DiscoveryCatalogImporter;
 use Drupal\ombu\Rating;
 use Drupal\ombu\Sales;
@@ -129,12 +127,14 @@ final class ListingHooks {
       // Claim button for imported listings (lazy builder for proper caching).
       if ($third_party) {
         $build['claim'] = [
-          '#lazy_builder' => ['\Drupal\ombu\ClaimCheck::buildClaimButton', [$product->id()]],
+          '#lazy_builder' => ['ombu.claim_check:buildClaimButton', [$product->id()]],
           '#create_placeholder' => TRUE,
+          '#weight' => 11.9,
         ];
         $build['claim_note'] = [
-          '#lazy_builder' => ['\Drupal\ombu\ClaimCheck::buildClaimNote', [$product->id()]],
+          '#lazy_builder' => ['ombu.claim_check:buildClaimNote', [$product->id()]],
           '#create_placeholder' => TRUE,
+          '#weight' => 11.95,
         ];
       }
 

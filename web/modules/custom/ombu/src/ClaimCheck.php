@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 namespace Drupal\ombu;
 
+use Drupal\Core\Security\TrustedCallbackInterface;
 use Drupal\commerce_product\Entity\ProductInterface;
-use Drupal\Core\Cache\CacheableMetadata;
-use Drupal\Core\Render\Element;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
-use Drupal\Core\Url;
 use Drupal\ombu\ReviewVerifier;
 
 /**
  * Determines whether an account can claim an imported listing.
  */
-final class ClaimCheck {
+final class ClaimCheck implements TrustedCallbackInterface {
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function trustedCallbacks(): array {
+    return ['buildClaimButton', 'buildClaimNote'];
+  }
+
 
   use StringTranslationTrait;
 

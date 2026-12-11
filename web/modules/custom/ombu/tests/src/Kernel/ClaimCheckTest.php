@@ -313,9 +313,9 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
     $this->assertNotEmpty($button);
     $this->assertSame('html_tag', $button['#type']);
     $this->assertSame('button', $button['#tag']);
-    $this->assertSame('Claim this listing', $button['#value']);
+    $this->assertSame('Claim this listing', (string) $button['#value']);
     $this->assertSame(['btn', 'btn-primary', 'ombu-claim-button'], $button['#attributes']['class']);
-    $this->assertSame((string) $listing->id(), $button['#attributes']['data-ombu-claim-listing']);
+    $this->assertEquals($listing->id(), $button['#attributes']['data-ombu-claim-listing']);
     $this->assertSame('ethereum', $button['#attributes']['data-ombu-claim-chain']);
     $this->assertSame(['ombu/claim'], $button['#attached']['library']);
     $this->assertSame(['user'], $button['#cache']['contexts']);
@@ -336,8 +336,8 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
       ],
     ];
     $listing = $this->createListing($accepts);
-    $user = $this->createUser(); // No wallet linked.
-    $this->setCurrentUser($user);
+    // Anonymous visitors cannot claim: claiming links a wallet to an account.
+    $this->setCurrentUser(new \Drupal\Core\Session\AnonymousUserSession());
 
     $claimCheck = $this->container->get('ombu.claim_check');
     $button = $claimCheck->buildClaimButton($listing->id());

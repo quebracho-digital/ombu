@@ -11,22 +11,24 @@ Que cualquier usuario (wallet o email) pueda registrarse, convertirse en vendedo
 - **Wallet**: `wallet_auth` → SIWX → crea cuenta Drupal + vincula wallet (`wallet_auth` lo hace)
 - **Email**: Drupal core registration → email verification
 
-### Qué falta
+### Qué falta (con correcciones)
 | Paso | Acción | Dónde |
 |------|--------|-------|
 | 1 | Ruta única `/register` que detecta wallet conectado o muestra form email | `ombu.routing.yml` + controller |
-| 2 | Si wallet: `wallet_auth` crea cuenta + `user_role_grant('seller')` | `wallet_auth` hook o `SellerSubscriber` |
-| 3 | Si email: registro estándar + `user_role_grant('seller')` tras verificación | `hook_user_insert` |
-| 4 | Onboarding vendedor (multistep form) → guarda `field_seller_key/address`, `field_x402_price`, perfil | Nuevo form `SellerOnboardingForm` |
+| 2 | Si wallet: `wallet_auth` crea cuenta + vincula wallet. **No role `seller` automático** (aprobación manual) | `wallet_auth` hook |
+| 3 | Si email: registro estándar + verificación email. **No role `seller` automático** | `hook_user_insert` |
+| 4 | Onboarding vendedor (multistep form) → **solo address** (EVM/Solana), pricing, perfil. **No `field_seller_key`** (las claves nunca se guardan) | Nuevo form `SellerOnboardingForm` |
 
-### Onboarding Vendedor (3 pasos)
-1. **Wallet/Address**: Elegir clave existente o address frío (EVM/Solana) → guarda en `field_seller_key` / `field_seller_address`
+### Onboarding Vendedor (3 pasos, corregido)
+1. **Wallet/Address**: Elegir wallet vinculada existente (`wallet_auth`) o address frío (EVM/Solana) → guarda en `field_seller_address`. **No `field_seller_key`**.
 2. **Pricing**: Red por defecto + currency (x402 price field settings)
 3. **Perfil**: Descripción + links (campos `field_description`, `field_links` ya existen en user)
 
+> **Regla**: Los vendedores se aprueban a mano (Leo). Nuevos listings quedan unpublished hasta aprobación staff. No "verified seller" badge para auto-registrados.
+
 ---
 
-## 2. Permisos
+## 2. Permisos (con correcciones)
 
 ### Nuevos permisos (`ombu.permissions.yml`)
 ```yaml
@@ -45,17 +47,21 @@ view own sales:
 manage own wallet:
   title: 'Manage own wallet links'
   restrict access: true
+
+access dashboard:
+  title: 'Access unified dashboard'
+  restrict access: true
 ```
 
 ### Roles
-- `seller` (se otorga en onboarding) → tiene los 4 permisos arriba
-- `admin` → hereda todo
+- `seller` (se otorga **manual** por staff tras onboarding) → tiene los 4 permisos arriba
+- `admin` → hereda todo + `view ombu dashboard`
 
 ### Access Control en Listing
 ```php
 // En hook_entity_access o ListingAccessControlHandler
-// 'create' → seller role
-// 'update' → owner (field_seller_key/address coincide con current user)
+// 'create' → seller role + wallet vinculada
+// 'update' → owner (wallet del listing coincide con wallet vinculada del user)
 ```
 
 ---
@@ -70,20 +76,28 @@ Un **`DashboardService`** que construye tarjetas (cards) según permisos del usu
 - `weight` para orden
 - `builder` callable que devuelve `[facts, links, note, wide]`
 
-### Arquitectura
+### Arquitectura (corregida: sin atributos PHP 8, usa tagged services en YAML)
+
+```yaml
+# ombu.services.yml
+services:
+  ombu.dashboard_service:
+    class: Drupal\ombu\Dashboard\DashboardService
+    arguments: [!tagged_iterator ombu.dashboard_card]
+```
 
 ```php
 // src/Dashboard/DashboardService.php
 final class DashboardService {
   public function __construct(
-    private readonly iterable $cardBuilders,  // tagged services 'dashboard.card_builder'
+    private readonly iterable $cardBuilders,  // tagged services 'ombu.dashboard_card'
     private readonly AccountProxyInterface $currentUser,
   ) {}
 
   public function build(): array {
     $cards = [];
     foreach ($this->cardBuilders as $builder) {
-      if ($builder->permission() && !$this->currentUser->hasPermission($builder->permission())) {
+      if ($builder->getPermission() && !$this->currentUser->hasPermission($builder->getPermission())) {
         continue;
       }
       $cards[] = $builder->build();
@@ -93,20 +107,20 @@ final class DashboardService {
   }
 }
 
-// Cada builder es un servicio tagged:
-#[TaggedService('dashboard.card_builder', 'seller_listings')]
-final class SellerListingsCardBuilder {
-  public function permission(): ?string { return 'view own listings'; }
-  public function weight(): int { return 10; }
-  public function build(): array { ... }
+// Interface
+interface DashboardCardBuilderInterface {
+  public function getId(): string;
+  public function getTitle(): TranslatableMarkup;
+  public function getPermission(): ?string;
+  public function getWeight(): int;
+  public function build(): array;  // [facts, links, note, wide]
 }
 
-#[TaggedService('dashboard.card_builder', 'admin_sales')]
-final class AdminSalesCardBuilder {
-  public function permission(): ?string { return 'view ombu dashboard'; }
-  public function weight(): int { return 10; }
-  public function build(): array { ... }
-}
+// En ombu.services.yml cada builder:
+# services:
+#   ombu.dashboard_card.admin_stop:
+#     class: Drupal\ombu\Dashboard\Builder\AdminStopCard
+#     tags: [{ name: ombu.dashboard_card }]
 ```
 
 ### Rutas
@@ -153,7 +167,7 @@ final class AdminSalesCardBuilder {
 | **Tab "Ventas"** | Display nuevo `page_2` path `/my-listings/sales` → filtra `ombu_sales` por seller actual (argumento contextual) |
 | **Tab "Wallet"** | Display `page_3` path `/my-listings/wallet` → embed user wallet UI |
 | **Tab "Perfil"** | Display `page_4` path `/my-listings/profile` → edit user fields |
-| **Botón "Claim" en listings ajenos** | Field handler en view → si `field_source != 'ours'` y wallet coincide → action link |
+| **Botón "Claim" en listings ajenos** | **Ya existe via ownership rule**: SellForm requiere wallet vinculada que paga el listing; My listings muestra los que pagan a tus wallets. Documentar gaps si los hay. |
 
 ### Acciones en "Mis Listings" (ya existen via operations)
 - Editar → form Commerce product
@@ -180,41 +194,44 @@ final class AdminSalesCardBuilder {
 ### Moderación simple
 - Estado inicial: `draft` (unpublished)
 - Botón "Publicar" → `$listing->setPublished()->save()`
-- Admin queue opcional: `hook_entity_insert` → notifica a moderadores si first listing
+- **Aprobación manual staff** antes de published (no auto-publish)
 
 ---
 
-## 6. Verificación de Propiedad (para importados)
+## 6. Verificación de Propiedad / Claim (corregido)
 
-### Caso: usuario reclama listing importado
-1. Listing tiene `field_source` = 'circle'/'bazaar'/'payai' y `field_provider_term` → proveedor
-2. Usuario demuestra control de wallet del listing:
-   - Firma mensaje con la wallet del `field_seller_address` / `field_seller_key`
-   - `wallet_auth` ya tiene lógica de firma
-3. Si coincide → transfiere ownership:
-   - `$listing->setOwner($user)->save()`
-   - Cambia `field_source` a 'ours' (opcional)
-   - Usuario entra en flujo vendedor normal
+**Ownership y claim ya existen; reutilizar, no reconstruir.**
+- `SellForm` (/market/sell) requiere que la cuenta tenga la wallet a la que paga el endpoint
+- `My listings` muestra los listings que pagan a tus wallets vinculadas
+- `SellerHooks` permite gestionarlos
+
+**Regla de ownership**: "paga a una wallet vinculada a esta cuenta", no comparación cruda de campos.
+
+**Sección 6** pasa a: documentar gaps en ese flujo (si los hay) y asegurar que el onboarding vincule la wallet correctamente.
 
 ---
 
-## 7. Archivos a Tocar (solo ombu)
+## 7. Archivos a Tocar (solo ombu, con correcciones)
 
 | Archivo | Qué hacer |
 |---------|-----------|
 | `ombu.permissions.yml` | Añadir 4 permisos + `access dashboard` genérico |
 | `ombu.routing.yml` | Rutas: `/dashboard`, `/register`, `/seller/onboarding`, tabs en `/my-listings/*` |
-| `src/Dashboard/DashboardService.php` | Nuevo servicio abstracto + tag `dashboard.card_builder` |
-| `src/Dashboard/CardBuilderInterface.php` | Interface para builders |
-| `src/Dashboard/Builder/*.php` | Builders admin (stop, sales, search, etc.) + sellers (listings, sales, wallet, profile) |
+| `ombu.services.yml` | Tag `ombu.dashboard_card` + `DashboardService` |
+| `src/Dashboard/DashboardService.php` | Nuevo servicio abstracto |
+| `src/Dashboard/DashboardCardBuilderInterface.php` | Interface para builders |
+| `src/Dashboard/Builder/*.php` | Builders admin (wrap Vitals blocks) + sellers (listings, sales) |
 | `src/Controller/DashboardController.php` | Refactor: un controlador, 3 métodos (overview, admin, seller) |
-| `src/Form/SellerOnboardingForm.php` | Multistep form (3 pasos) |
+| `src/Form/SellerOnboardingForm.php` | Multistep form (3 pasos: address, pricing, perfil) — **sin field_seller_key** |
 | `src/Form/ListingForm.php` | Extiende CommerceProductForm, validaciones + owner auto |
-| `src/EventSubscriber/SellerAccessSubscriber.php` | `hook_entity_access` para create/update own |
-| `src/Hook/UserHooks.php` | `hook_user_insert` → grant seller role tras email verify |
+| `src/EventSubscriber/SellerAccessSubscriber.php` | `hook_entity_access` para create/update own (wallet vinculada) |
+| `src/Hook/UserHooks.php` | **Eliminar** `hook_user_insert` grant role (aprobación manual) |
 | `config/install/views.view.my_listings.yml` | Add header "Add listing", displays para tabs (sales, wallet, profile) |
 | `config/install/views.view.ombu_sales.yml` | Display "Mis ventas" con filtro contextual por seller |
+| `ombu.install` | Update hooks para nuevos views, displays, permisos (export a config/sync) |
 | `ombu.info.yml` | Dependencies OK (wallet_auth ya está) |
+
+> **Nota**: Config en config/install no llega a producción; cada cambio necesita update hook en `ombu.install` y export a `config/sync`.
 
 ---
 
@@ -223,58 +240,50 @@ final class AdminSalesCardBuilder {
 ```
 1. Usuario llega a /market → "Vender" → /register
 2. Conecta wallet (MetaMask/Phantom) O pone email
-3. Onboarding 3 pasos → wallet/address, pricing, perfil
-4. /my-listings → "Add listing" → form → "Publicar"
-5. Listing sale en /market con badge "Vendedor verificado"
-6. Usuario ve ventas en /my-listings/sales
+3. Onboarding 3 pasos → address, pricing, perfil
+4. Staff aprueba → role `seller`
+5. /my-listings → "Add listing" → form → "Publicar" (queda draft)
+6. Staff aprueba listing → published
+7. Listing sale en /market
+8. Usuario ve ventas en /my-listings/sales
 ```
 
 ---
 
-## 9. Estimación
+## 9. Estimación (actualizada)
 
 | Componente | Complejidad | Notas |
 |------------|-------------|-------|
-| DashboardService + builders | Media | Nuevo patrón, pero reutiliza Vitals existente |
+| DashboardService + builders | Media | Nuevo patrón, reutiliza Vitals existente |
 | Permisos + routing | Baja | Solo YAML |
-| Onboarding form | Media | Multistep + wallet_auth integration |
+| Onboarding form | Media | Multistep + wallet_auth integration (solo address) |
 | Listing form | Baja | Extiende CommerceProductForm |
-| Access control | Media | Entity access subscriber |
+| Access control | Media | Entity access subscriber (wallet vinculada) |
 | my_listings view tabs | Baja | Config view + display nuevo para sales |
-| Reclamo importados | Media | Firma wallet + ownership transfer |
+| Claim/ownership | Baja | Ya existe, documentar gaps |
+| Update hooks + config sync | Media | Requerido para producción |
 
-**Total**: ~10-12 archivos PHP nuevos + config YAML. Sin tocar x402_pay, wallet_auth, Commerce core.
-
----
-
-## 10. Próximos Pasos Inmediatos
-
-1. Crear `ombu.permissions.yml` con 4 permisos + `access dashboard`
-2. Scaffold `DashboardService` + `CardBuilderInterface` + tag
-3. Migrar `Vitals` blocks a builders taggeados (admin)
-4. Crear builders seller (listings, sales, wallet, profile)
-5. Refactor `DashboardController` → 3 entry points
-6. Scaffold `SellerOnboardingForm` con `drush generate form-multistep`
-7. Añadir rutas en `ombu.routing.yml`
-8. Access subscriber para create/update own listing
-9. Extender view `my_listings`: header "Add listing" + displays tabs
-10. Test manual: wallet → onboarding → create listing → dashboard
+**Total**: ~10-12 archivos PHP nuevos + config YAML + update hooks. Sin tocar x402_pay, wallet_auth, Commerce core.
 
 ---
 
-*Generado desde análisis de código ombu (tasks A-E completados). Todos los campos, servicios y pago ya existen; solo falta la capa de "site building" para exponerlo al usuario final.*
+## 10. Próximos Pasos Inmediatos (orden de build, cada uno task cerrada)
+
+1. **(a) Gap list del flow sell/claim existente** — auditar SellForm, My listings, SellerHooks; documentar qué falta
+2. **(b) Dashboard interface + 2 seller cards** — `DashboardService`, `DashboardCardBuilderInterface`, builders para "Mis Listings" y "Mis Ventas"
+3. **(c) Admin cards wrapping Vitals** — migrar bloques de `Vitals` a builders taggeados (`stop`, `sales`, `search`, `cron`, `imports`, `screening`, `wallet_changes`, `errors`, `moderation`, `blog`)
+4. **(d) Email registration con aprobación manual** — `/register`, onboarding (address, pricing, perfil), staff approval → role `seller`
+
 ---
 
-## Review (Claude Code, 2026-12-11) — read this before implementing
+## 11. Notas Técnicas Críticas (del review)
 
-Corrections that override the sections above:
+1. **Sin `field_seller_key`** — Los vendedores nunca entregan clave; solo address que `wallet_auth` prueba con firma
+2. **Tagged services en YAML** — No hay `#[TaggedService]` attribute en Drupal; usar `tags: [{ name: ombu.dashboard_card }]` en `ombu.services.yml` + `!tagged_iterator`
+3. **Update hooks obligatorios** — Views, displays, permisos en `config/install` no llegan a prod sin update hook en `ombu.install` + export a `config/sync`
+4. **Mail** — Registro email depende de SMTP; producción usa Proton SMTP (`deploy/settings.prod.php`); cambio de settings, no código
+5. **Aprobación manual** — Staff aprueba vendedor (role `seller`) y cada listing (draft → published); no auto-publish, no badge "verified" para auto-registrados
 
-1. **Sellers never give a key.** Drop "choose an existing key" from onboarding (section 1) and any write to `field_seller_key` by users. The terms say sellers' payment keys are never stored on the site. A self-service seller gives only the address that gets paid, proven by `wallet_auth` (a signed, linked wallet).
-2. **Ownership and claiming already exist; reuse them, don't rebuild.** SellForm (/market/sell) requires the account to hold the wallet the endpoint pays; My listings shows the listings that pay to your wallets, and SellerHooks lets you manage them. That is the claim of an imported listing. Section 6 becomes: document it and fill gaps, if any, in that flow. Ownership rule stays "pays to a wallet linked to this account", not a raw field comparison.
-3. **Sellers are approved by hand** (Leo, 2026-12-11). No automatic `seller` role on registration (section 1, steps 2 and 3; `UserHooks` in section 7 goes). New listings stay unpublished until staff approve them, as SellForm already does. No "verified seller" badge for self-registered sellers: verified keeps its current meaning.
-4. **Use only APIs that exist.** There is no `#[TaggedService]` attribute in Drupal: tag services in `ombu.services.yml` (`tags: [{ name: ombu.dashboard_card }]`) and collect them with `!tagged_iterator`. Do not rely on `drush generate` commands without checking they exist. Before using a class, attribute or hook, find it in web/core or web/modules/contrib.
-5. **Config for existing sites.** New views, displays or permissions in config/install do not reach production: each also needs an update hook in ombu.install (as earlier ones do) and an export to config/sync.
-6. **Mail.** Email registration depends on the site sending mail. Production sends through SMTP (`deploy/settings.prod.php`); Leo wants Proton's SMTP. That is a settings change, not part of this plan.
-7. **Dashboard (kept, Leo asked for it):** one concept, admin and seller each get their own. Start small: an interface plus tagged card services, the admin cards wrapping the existing Vitals blocks without rewriting them, and seller cards for My listings and My sales. No new public routes beyond what My listings already has.
+---
 
-Order to build, each a closed task: (a) the gap list of the existing sell/claim flow; (b) dashboard interface + 2 seller cards; (c) admin cards wrapping Vitals; (d) email registration with manual approval.
+*Análisis consolidado con correcciones del review (Claude Code, 2026-12-11). Todos los campos, servicios y pago ya existen; solo falta la capa de "site building" para exponerlo al usuario final.*

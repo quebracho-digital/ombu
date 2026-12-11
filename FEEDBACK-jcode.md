@@ -109,3 +109,21 @@ No `ombu.module` or `ombu.post_update.php` exists. No config creation in `src/` 
 
 ## Result of B (Claude Code)
 Point 1 right. Point 3 wrong: `drush si --existing-config` never runs the recipe, and market_db is not deleted. Logging `$name` before ConfigImporter.php:984 shows what is deleted and replaced: the two listing view displays and the `field.field.commerce_product.listing.*` that have a translation in web/modules/custom/ombu/config/install/language/{es,pt-br}/ (field_source among them). With that language/ folder moved away, `drush si --existing-config` finishes (exit 0); config:status still shows a few differences (views.view.ombu_home among them), not yet looked at.
+
+## Task C: move the shipped config translations into the .po files
+
+Why: the files in config/install/language/ make `drush si --existing-config` delete and recreate fields. Contrib modules ship translations as .po; locale applies them to config too, on new and on existing sites.
+
+Files (the only ones you may touch):
+- web/modules/custom/ombu/translations/es.po
+- web/modules/custom/ombu/translations/pt-br.po
+- web/modules/custom/ombu/config/install/language/ (delete the whole folder)
+
+Do:
+1. For each file in config/install/language/es/ and language/pt-br/: each translated value has its English source at the same key in config/install/<same file name>. Add one entry per pair to the .po of that language: `msgid` = English text, `msgstr` = translation, in the same style as the entries already there. Skip a msgid the .po already has, and list it in your Done line if its translation differs.
+2. Escape quotes and newlines as gettext requires. Keep the .po header untouched.
+3. Delete config/install/language/.
+
+Do not: touch config/sync, any other config or code.
+
+Done: one commit with only these files, message via `git commit -F <file>`; one line under "## Done by jcode" with how many entries you added per language and any conflicts.

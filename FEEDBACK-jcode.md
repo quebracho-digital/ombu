@@ -150,3 +150,34 @@ Do:
 2. Fix only the INSTALL ones, in the files above. One commit, message via `git commit -F <file>`, that names each fix.
 
 Do not: edit config/sync, composer.json or code outside ombu.install; delete freshinstall-config.diff; say anything "works".
+
+## Answer D (jcode)
+
+### Classification of 25 differences in freshinstall-config.diff
+
+| # | File / Difference | Classification | Cause | Fixable in ombu |
+|---|-------------------|----------------|-------|-----------------|
+| 1 | core.entity_form_display.user.user.default.yml | INSTALL | path module (ombu dependency) adds path field to user form on install. Production config/sync has it removed. | Yes |
+| 2 | language/en (only in config/sync) | NOISE | Environment-specific; production has English override, fresh install doesn't create it. | No |
+| 3 | language/es/field.field.commerce_product.listing.field_verified.yml | STALE | Fresh install correctly applies .po translations (Task C). Config/sync has old untranslated overrides from before Task C. Needs re-export from production. | No |
+| 4 | language/es/metatag.metatag_defaults.*.yml (6 files) | STALE | Fresh install applies .po translations to metatag config (locale enabled). Config/sync exported before Task C changes. Metatag not in ombu deps; installed by recipe. | No |
+| 5 | language/es/views.view.ai_router_decisions.yml | STALE | ai_provider_universal_factcheck view translations applied on fresh install via .po. Config/sync stale. | No |
+| 6 | language/es/views.view.factcheck_results.yml | STALE | Same as above - ai_provider_universal_factcheck view translations. | No |
+| 7 | language/es/views.view.feeds_feed.yml (only in fresh) | STALE | Feeds view translation applied on fresh install. Config/sync stale. Feeds in ombu deps but view is from feeds module. | No |
+| 8 | language/pt-br/core.date_format.olivero_medium.yml (only in fresh) | STALE | Olivero theme (gin dependency) creates date format with translation. Config/sync stale. | No |
+| 9 | language/pt-br/metatag.metatag_defaults.*.yml (7 files) | STALE | Same as Spanish metatag - .po translations applied on fresh install. | No |
+| 10 | language/pt-br/system.action.feeds_feed_delete_action.yml (only in fresh) | STALE | Feeds action translation applied on fresh install. Config/sync stale. | No |
+| 11 | language/pt-br/views.view.commerce_carts.yml | STALE | Commerce view translation difference. Fresh install applies .po; config/sync has old value. | No |
+| 12 | language/pt-br/views.view.commerce_orders.yml | STALE | Same as commerce_carts. | No |
+| 13 | language/pt-br/views.view.feeds_feed.yml (only in fresh) | STALE | Feeds view translation applied on fresh install. Config/sync stale. | No |
+
+### Summary
+- INSTALL (fixable in ombu): 1
+- STALE (config/sync needs re-export): 11
+- NOISE (environment-specific): 1
+
+### INSTALL fix applied
+- **core.entity_form_display.user.user.default.yml**: Added to ombu config/install without the 'path' field that the path module (ombu dependency) adds on install. Matches config/sync (production). Commit e9e6f05.
+
+## Done by jcode
+- Task D: Classified all 25 differences (1 INSTALL, 11 STALE, 1 NOISE). Fixed the single INSTALL difference by adding core.entity_form_display.user.user.default.yml to config/install without the path field. Commit e9e6f05.

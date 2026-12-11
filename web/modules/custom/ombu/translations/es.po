@@ -268,3 +268,70 @@ msgstr "No combines filtros: cada combinación solo repite servicios a los que y
 
 msgid "This view is filtered, so it lists no more filters: every filter value, with its count, is in the JSON above. All the listings, with no filter:"
 msgstr "Esta vista está filtrada, así que no lista más filtros: cada valor de filtro, con su cuenta, está en el JSON de arriba. Todos los servicios, sin filtro:"
+
+msgid "Also on"
+msgstr "También en"
+
+
+msgid "Category"
+msgstr "Categoría"
+
+msgid "Circle's Agent Marketplace"
+msgstr "el Agent Marketplace de Circle"
+
+msgid "From the seller"
+msgstr "Del vendedor"
+
+msgid "Market"
+msgstr "Mercado"
+
+msgid "Other markets that list this same service. Set by their importers."
+msgstr "Otros mercados que listan este mismo servicio. Lo marcan sus importadores."
+
+msgid "Payment"
+msgstr "Pago"
+
+msgid "Payment rail"
+msgstr "Forma de pago"
+
+msgid "Plain x402"
+msgstr "x402 directo"
+
+msgid "Price"
+msgstr "Precio"
+
+msgid "Provider"
+msgstr "Proveedor"
+
+msgid "Relevance"
+msgstr "Relevancia"
+
+msgid "Reset"
+msgstr "Limpiar"
+
+msgid "Reviews"
+msgstr "Reseñas"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Show less"
+msgstr "Ver menos"
+
+msgid "Show more"
+msgstr "Ver más"
+
+msgid "Sort by"
+msgstr "Ordenar por"
+
+msgid "Source"
+msgstr "Vendedor"
+
+msgid "Tags"
+msgstr "Etiquetas"
+
+msgid "Third party"
+msgstr "De terceros"
+
+msgid "Verified seller"
+msgstr "Vendedor verificado"

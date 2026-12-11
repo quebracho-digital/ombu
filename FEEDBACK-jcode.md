@@ -383,6 +383,7 @@ Done: one commit, message via `git commit -F <file>`; one line under "## Done by
 ## Done by jcode
 - Task G: Created ClaimCheck service with canClaim(), added claim button in ListingHooks.php view hook, created claim.js reusing wallet_auth's nonce/link flow, added library, translations (es/pt-br), and 9 test cases. Commit 23c22e7.
 - Task G2: Fixed syntax error in ListingHooks.php (}; -> ]); restored ombu/listing library attachment; reverted docblock change; implemented #lazy_builder for claim button/note with cache tag ombu_claim:LISTING_ID; replaced unit test with Kernel test (13 test cases covering all canClaim conditions and lazy builders); added chain detection to button; updated claim.js to use wallet_auth behavior. Commit 8dea16d.
+- Task G3: Updated Kernel test setup to match CatalogueTest (added views, search_api, search_api_db modules; installed search_api_task entity schema, search_api_item and comment_entity_statistics schemas; installed comment and search_api config; called _ombu_config for optional config). Commit 3d6c3eb.
 
 ## Result of G (Claude Code)
 Not shippable yet; not pushed. ClaimCheck itself is right. Problems:
@@ -405,3 +406,12 @@ Good: ListingHooks parses, the listing library is back, the Kernel test exists. 
 
 ## Task G3: make ClaimCheckTest pass
 File: tests/src/Kernel/ClaimCheckTest.php only. Copy $modules and the setUp() lines 53-60 of tests/src/Kernel/CatalogueTest.php (entity schemas for commerce_product, commerce_product_variation, comment, taxonomy_term, search_api_task; schemas search_api_item and comment_entity_statistics; installConfig commerce_product, comment, search_api, ombu), then add what ClaimCheck needs on top. Same Done.
+
+## Result of G3 (Claude Code)
+Still failing. I added the missing modules to $modules (facets, better_exposed_filters, facets_exposed_filters, language, mcp_server: copy the WHOLE list next time). Now 13 tests, 3 errors, 3 failures:
+1. TypeError: buildClaimButton()/buildClaimNote() take `int $listing_id`, but #lazy_builder arguments are always passed as strings (core requires scalar args and they come back as strings from the placeholder). This would crash in production too. Accept `string|int` (or `string`) and cast.
+2. testCanClaimTrueEvm, testCanClaimTrueSolana, testCanClaimTrueMixedNetworks fail ("false is true"), lines 106, 127, 274: canClaim() returns FALSE where the test expects TRUE. Read ReviewVerifier::payees() (ReviewVerifier.php:430) and sellerOf() (305) and find which one disagrees with how the test builds the listing (which field, which format). Fix the test if the test is wrong, the code if the code is wrong, and say which in your Done line.
+Run: SIMPLETEST_DB=mysql://db:db@db/db ../vendor/bin/phpunit -c core modules/custom/ombu/tests/src/Kernel/ClaimCheckTest.php (you can't run it; I will).
+
+## Task G4: the two points above
+Files: src/ClaimCheck.php, src/Hook/ListingHooks.php (only if the lazy builder call needs it), tests/src/Kernel/ClaimCheckTest.php. Same Done.

@@ -83,7 +83,7 @@ final class SellerSubscriberTest extends TestCase {
     $this->subscriber->onPrice($event);
 
     $this->assertTrue($event->settlesFirst(), "Service '$service' should call settleFirst()");
-    $this->assertSame(600, $event->timeout(), "Service '$service' should have 600s timeout");
+    $this->assertSame(Networks::TIMEOUT, $event->timeout(), "Settled first: the default window");
   }
 
   /**

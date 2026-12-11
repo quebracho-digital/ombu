@@ -384,6 +384,7 @@ Done: one commit, message via `git commit -F <file>`; one line under "## Done by
 - Task G: Created ClaimCheck service with canClaim(), added claim button in ListingHooks.php view hook, created claim.js reusing wallet_auth's nonce/link flow, added library, translations (es/pt-br), and 9 test cases. Commit 23c22e7.
 - Task G2: Fixed syntax error in ListingHooks.php (}; -> ]); restored ombu/listing library attachment; reverted docblock change; implemented #lazy_builder for claim button/note with cache tag ombu_claim:LISTING_ID; replaced unit test with Kernel test (13 test cases covering all canClaim conditions and lazy builders); added chain detection to button; updated claim.js to use wallet_auth behavior. Commit 8dea16d.
 - Task G3: Updated Kernel test setup to match CatalogueTest (added views, search_api, search_api_db modules; installed search_api_task entity schema, search_api_item and comment_entity_statistics schemas; installed comment and search_api config; called _ombu_config for optional config). Commit 3d6c3eb.
+- Task G4: Fixed lazy builder argument types (string|int with cast) and fixed 5 tests that incorrectly created users with wallet already linked (testCanClaimTrueEvm, testCanClaimTrueSolana, testCanClaimTrueMixedNetworks, testBuildClaimButtonReturnsButton, testBuildClaimNoteReturnsNote). The claim button is for users who DON'T have the wallet linked. Commit 6ed48b6.
 
 ## Result of G (Claude Code)
 Not shippable yet; not pushed. ClaimCheck itself is right. Problems:

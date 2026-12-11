@@ -22,9 +22,9 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 final class SellerSubscriber implements EventSubscriberInterface {
 
   /**
-   * Services that wait on a model: the buyer's payment must outlive them.
-   * They also settle the payment first (x402 `upfront`), so the payment
-   * doesn't expire while the model works (e.g. Solana blockhash ~60-90 s).
+   * Services that wait on a model. When the model is set up and the input is
+   * complete (Sellers::ready()) they settle first (x402 `upfront`), with the
+   * default window; otherwise the payment must outlive them (600 s).
    */
   private const SLOW = ['terms', 'factcheck', 'aitext', 'plagiarism'];
 
@@ -89,9 +89,13 @@ final class SellerSubscriber implements EventSubscriberInterface {
     }
     $event->setMimeType('application/json');
     if (in_array($service, self::SLOW, TRUE)) {
-      $event->setTimeout(600);
       if ($this->sellers->ready($service, $event->request)) {
+        // Settled before the model runs: the signature only has to last
+        // until the settlement, so the default window is enough.
         $event->settleFirst();
+      }
+      else {
+        $event->setTimeout(600);
       }
     }
   }

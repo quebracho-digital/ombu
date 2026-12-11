@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\ombu\Unit;
 
-use PHPUnit\Framework\Attributes\TestWith;
 use Drupal\commerce_product\Entity\ProductInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Site\Settings;
@@ -16,7 +15,9 @@ use Drupal\x402_pay\Plugin\Field\FieldType\X402PriceItem;
 use Drupal\x402_pay\Signer;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
+use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
+use Quebracho\X402\Networks;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -28,16 +29,19 @@ final class SellerSubscriberTest extends TestCase {
   use ProphecyTrait;
 
   private SellerSubscriber $subscriber;
-  private Sellers $sellers;
 
   protected function setUp(): void {
-    $this->sellers = $this->prophesize(Sellers::class)->reveal();
-    $this->subscriber = new SellerSubscriber($this->sellers);
+    $sellers = $this->prophesize(Sellers::class);
+    // address() returns a valid EVM address
+    $sellers->address(Argument::any())->willReturn('0x1234567890123456789012345678901234567890');
+    // seller() returns null for these tests (cold wallet path)
+    $sellers->seller(Argument::any())->willReturn(NULL);
+    $this->subscriber = new SellerSubscriber($sellers->reveal());
     new Settings(['ombu_solana_network' => 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp']);
   }
 
   /**
-   * Creates a PriceEvent with a mocked listing and seller.
+   * Creates a PriceEvent with a mocked listing.
    */
   private function createPriceEvent(string $service, bool $published = TRUE): PriceEvent {
     $entity = $this->prophesize(ProductInterface::class);
@@ -65,15 +69,12 @@ final class SellerSubscriberTest extends TestCase {
    * @param string $service
    *   The service name.
    */
-  #[TestWith(['terms'])]
-  #[TestWith(['factcheck'])]
-  #[TestWith(['aitext'])]
-  #[TestWith(['plagiarism'])]
+  #[TestCase('terms')]
+  #[TestCase('factcheck')]
+  #[TestCase('aitext')]
+  #[TestCase('plagiarism')]
   public function testSlowServicesSettleFirst(string $service): void {
     $event = $this->createPriceEvent($service);
-
-    $this->sellers->address($event->entity)->willReturn('0x1234567890123456789012345678901234567890');
-    $this->sellers->network($event->entity)->willReturn('ethereum');
 
     $this->subscriber->onPrice($event);
 
@@ -87,20 +88,17 @@ final class SellerSubscriberTest extends TestCase {
    * @param string $service
    *   The service name.
    */
-  #[TestWith(['ping'])]
-  #[TestWith(['markdown'])]
-  #[TestWith(['names'])]
-  #[TestWith(['sellercheck'])]
+  #[TestCase('ping')]
+  #[TestCase('markdown')]
+  #[TestCase('names')]
+  #[TestCase('sellercheck')]
   public function testFastServicesDoNotSettleFirst(string $service): void {
     $event = $this->createPriceEvent($service);
-
-    $this->sellers->address($event->entity)->willReturn('0x1234567890123456789012345678901234567890');
-    $this->sellers->network($event->entity)->willReturn('ethereum');
 
     $this->subscriber->onPrice($event);
 
     $this->assertFalse($event->settlesFirst(), "Service '$service' should NOT call settleFirst()");
-    $this->assertSame(600, $event->timeout(), "Fast services don't get extended timeout");
+    $this->assertSame(Networks::TIMEOUT, $event->timeout(), "Fast services keep default timeout");
   }
 
   /**

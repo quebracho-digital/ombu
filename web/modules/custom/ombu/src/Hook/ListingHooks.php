@@ -11,6 +11,7 @@ use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Render\Element;
+use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\Url;
 use Drupal\ombu\A2ui\A2uiException;
@@ -18,6 +19,7 @@ use Drupal\ombu\A2ui\ListingSurface;
 use Drupal\ombu\Cards;
 use Drupal\ombu\Chains;
 use Drupal\ombu\CircleCatalogImporter;
+use Drupal\ombu\ClaimCheck;
 use Drupal\ombu\DiscoveryCatalogImporter;
 use Drupal\ombu\Rating;
 use Drupal\ombu\Sales;
@@ -121,7 +123,34 @@ final class ListingHooks {
         // Above the reviews (12), not under their form.
         '#weight' => 11.8,
       ];
-      $build['#attached']['library'][] = 'ombu/listing';
+
+      // Claim button for imported listings.
+      if ($third_party) {
+        $claim_check = \Drupal::service('ombu.claim_check');
+        $account = \Drupal::currentUser();
+        if ($claim_check->canClaim($product, $account)) {
+          $build['claim'] = [
+            '#type' => 'html_tag',
+            '#tag' => 'button',
+            '#value' => $this->t('Claim this listing'),
+            '#attributes' => [
+              'class' => ['btn', 'btn-primary', 'ombu-claim-button'],
+              'data-ombu-claim-listing' => $product->id(),
+            ],
+            '#weight' => 11.9,
+            '#attached' => ['library' => ['ombu/claim']],
+            '#cache' => [
+              'contexts' => ['user'],
+              'tags' => ['commerce_product:' . $product->id()],
+            ],
+          ];
+          $build['claim_note'] = [
+            '#markup' => '<p class="ombu-claim-note"><small>' . $this->t('Sign with the wallet this listing pays to, and manage it from My listings.') . '</small></p>',
+            '#weight' => 11.95,
+          ];
+        }
+      }
+
       // Its own sales: after the details (schemas, 11), above the legal
       // line and the reviews (12).
       $build['sales'] = Sales::build($product) + ['#weight' => 11.5];
@@ -226,7 +255,7 @@ final class ListingHooks {
   }
 
   /**
-   * Staff deleting a listing of a catalogue (Circle, Bazaar, PayAI) is a takedown: it is not imported again.
+   * A listing: staff deleting a listing of a catalogue (Circle, Bazaar, PayAI) is a takedown: it is not imported again.
    *
    * Listings a catalogue drops are unpublished, never deleted: their reviews
    * wait for them to come back.
@@ -253,7 +282,7 @@ final class ListingHooks {
         'label' => $this->t('Listing'),
         'extra' => [['left_field' => 'entity_type', 'value' => 'commerce_product']],
       ],
-    ];
+    };
     // The home's "Best rated" block sorts by it (ListingRating).
     $data['commerce_product_field_data']['ombu_rating'] = [
       'title' => $this->t('Rating'),

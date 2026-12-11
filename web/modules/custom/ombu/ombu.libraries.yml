@@ -95,3 +95,12 @@ a2ui:
   css:
     theme:
       css/a2ui.css: {}
+
+# Claim button for imported listings.
+claim:
+  js:
+    js/claim.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+    - wallet_auth/wallet_auth

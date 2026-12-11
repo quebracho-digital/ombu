@@ -61,8 +61,12 @@ final class ClaimCheck {
    * Returns the button render array if the current user can claim the listing,
    * otherwise returns an empty array. The cache tag 'ombu_claim:LISTING_ID'
    * ensures the placeholder is invalidated when the listing changes.
+   *
+   * @param string|int $listing_id
+   *   The listing ID. #lazy_builder arguments are always passed as strings.
    */
-  public function buildClaimButton(int $listing_id): array {
+  public function buildClaimButton(string|int $listing_id): array {
+    $listing_id = (int) $listing_id;
     $listing = $this->entityTypeManager->getStorage('commerce_product')->load($listing_id);
     if (!$listing) {
       return [];
@@ -102,8 +106,12 @@ final class ClaimCheck {
 
   /**
    * Lazy builder for the claim note.
+   *
+   * @param string|int $listing_id
+   *   The listing ID. #lazy_builder arguments are always passed as strings.
    */
-  public function buildClaimNote(int $listing_id): array {
+  public function buildClaimNote(string|int $listing_id): array {
+    $listing_id = (int) $listing_id;
     $listing = $this->entityTypeManager->getStorage('commerce_product')->load($listing_id);
     if (!$listing) {
       return [];

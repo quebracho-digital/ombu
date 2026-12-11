@@ -87,6 +87,9 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
 
   /**
    * Tests canClaim returns TRUE when all conditions are met (EVM).
+   *
+   * The user does NOT have the wallet linked yet - that's the point of
+   * the claim button: they click it to link the wallet the listing pays to.
    */
   public function testCanClaimTrueEvm(): void {
     $accepts = [
@@ -99,7 +102,8 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
       ],
     ];
     $listing = $this->createListing($accepts);
-    $user = $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    // User does NOT have the wallet linked - that's why they can claim.
+    $user = $this->createUser();
     $this->setCurrentUser($user);
 
     $claimCheck = $this->container->get('ombu.claim_check');
@@ -108,6 +112,9 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
 
   /**
    * Tests canClaim returns TRUE when all conditions are met (Solana).
+   *
+   * The user does NOT have the wallet linked yet - that's the point of
+   * the claim button: they click it to link the wallet the listing pays to.
    */
   public function testCanClaimTrueSolana(): void {
     $accepts = [
@@ -120,7 +127,8 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
       ],
     ];
     $listing = $this->createListing($accepts, 'bazaar');
-    $user = $this->createUserWithWallet('SoLanaAddress123456789', 'solana');
+    // User does NOT have the wallet linked - that's why they can claim.
+    $user = $this->createUser();
     $this->setCurrentUser($user);
 
     $claimCheck = $this->container->get('ombu.claim_check');
@@ -248,6 +256,9 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
 
   /**
    * Tests canClaim returns TRUE when multiple networks, one supported.
+   *
+   * The user does NOT have the wallet linked yet - that's the point of
+   * the claim button: they click it to link the wallet the listing pays to.
    */
   public function testCanClaimTrueMixedNetworks(): void {
     $accepts = [
@@ -267,7 +278,8 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
       ],
     ];
     $listing = $this->createListing($accepts, 'payai');
-    $user = $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    // User does NOT have the wallet linked - that's why they can claim.
+    $user = $this->createUser();
     $this->setCurrentUser($user);
 
     $claimCheck = $this->container->get('ombu.claim_check');
@@ -276,6 +288,9 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
 
   /**
    * Tests buildClaimButton returns button when can claim.
+   *
+   * The user does NOT have the wallet linked yet - that's the point of
+   * the claim button: they click it to link the wallet the listing pays to.
    */
   public function testBuildClaimButtonReturnsButton(): void {
     $accepts = [
@@ -288,7 +303,8 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
       ],
     ];
     $listing = $this->createListing($accepts);
-    $user = $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    // User does NOT have the wallet linked - that's why they can claim.
+    $user = $this->createUser();
     $this->setCurrentUser($user);
 
     $claimCheck = $this->container->get('ombu.claim_check');
@@ -331,6 +347,9 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
 
   /**
    * Tests buildClaimNote returns note when can claim.
+   *
+   * The user does NOT have the wallet linked yet - that's the point of
+   * the claim button: they click it to link the wallet the listing pays to.
    */
   public function testBuildClaimNoteReturnsNote(): void {
     $accepts = [
@@ -343,7 +362,8 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
       ],
     ];
     $listing = $this->createListing($accepts);
-    $user = $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    // User does NOT have the wallet linked - that's why they can claim.
+    $user = $this->createUser();
     $this->setCurrentUser($user);
 
     $claimCheck = $this->container->get('ombu.claim_check');

@@ -181,3 +181,7 @@ Do not: edit config/sync, composer.json or code outside ombu.install; delete fre
 
 ## Done by jcode
 - Task D: Classified all 25 differences (1 INSTALL, 11 STALE, 1 NOISE). Fixed the single INSTALL difference by adding core.entity_form_display.user.user.default.yml to config/install without the path field. Commit e9e6f05.
+
+## Result of D (Claude Code)
+Reverted e9e6f05. The standard profile already ships core.entity_form_display.user.user.default, so a module that ships the same file in config/install throws PreExistingConfigException when it is enabled on any existing site: the case the recipe must support. A module never ships config owned by another module or profile; a change to it goes in the recipe (config actions) or in code.
+Classification: config/sync is from production as of today, so nothing is STALE. The translation differences are community translations production downloaded from localize.drupal.org: NOISE. Conclusion: a fresh install now matches production except for the user form's path field and the downloaded translations. Task closed.

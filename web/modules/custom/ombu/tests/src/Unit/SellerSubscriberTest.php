@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\ombu\Unit;
 
+use PHPUnit\Framework\Attributes\TestWith;
 use Drupal\commerce_product\Entity\ProductInterface;
 use Drupal\Core\Session\AccountInterface;
 use Drupal\Core\Site\Settings;
@@ -64,10 +65,10 @@ final class SellerSubscriberTest extends TestCase {
    * @param string $service
    *   The service name.
    */
-  #[TestCase('terms')]
-  #[TestCase('factcheck')]
-  #[TestCase('aitext')]
-  #[TestCase('plagiarism')]
+  #[TestWith(['terms'])]
+  #[TestWith(['factcheck'])]
+  #[TestWith(['aitext'])]
+  #[TestWith(['plagiarism'])]
   public function testSlowServicesSettleFirst(string $service): void {
     $event = $this->createPriceEvent($service);
 
@@ -86,10 +87,10 @@ final class SellerSubscriberTest extends TestCase {
    * @param string $service
    *   The service name.
    */
-  #[TestCase('ping')]
-  #[TestCase('markdown')]
-  #[TestCase('names')]
-  #[TestCase('sellercheck')]
+  #[TestWith(['ping'])]
+  #[TestWith(['markdown'])]
+  #[TestWith(['names'])]
+  #[TestWith(['sellercheck'])]
   public function testFastServicesDoNotSettleFirst(string $service): void {
     $event = $this->createPriceEvent($service);
 

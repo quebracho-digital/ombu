@@ -183,8 +183,8 @@ services:
     arguments: ['@state', '@entity_type.manager', '@service_container']
   Drupal\ombu\WalletChanges: '@ombu.wallet_changes'
 
-# Claim check: whether an account can claim an imported listing.
-ombu.claim_check:
-  class: Drupal\ombu\ClaimCheck
-  arguments: ['@ombu.review_verifier', '@entity_type.manager']
-Drupal\ombu\ClaimCheck: '@ombu.claim_check'
+  # Claim check: whether an account can claim an imported listing.
+  ombu.claim_check:
+    class: Drupal\ombu\ClaimCheck
+    arguments: ['@ombu.review_verifier', '@entity_type.manager']
+  Drupal\ombu\ClaimCheck: '@ombu.claim_check'

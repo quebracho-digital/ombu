@@ -385,7 +385,9 @@ Production (SER5 since 2026-10-13) needs no DDEV: `deploy/compose.yaml`
 `/admin/config/services/x402` ("Networks this site settles itself"), and
 `OMBU_SELLER_ADDRESS` (the cold wallet) when seeding the listings. The
 remote LLMs: `OPENROUTER_API_KEY` (and `GROQ_API_KEY`, `FIREWORKS_API_KEY`)
-in `deploy/.env`, then `scripts/remote-llms.php`.
+in `deploy/.env`, then `scripts/remote-llms.php`. Mail: `OMBU_PROTON_SMTP_USER` and
+`OMBU_PROTON_SMTP_TOKEN` (an SMTP token of that address), with
+`OMBU_BREVO_SMTP_KEY` as the fallback.
 
 **Configuration** is in `config/sync`: production's, exported after each
 change worth keeping (`drush cex`), outside the webroot. It holds no secret:
@@ -402,8 +404,8 @@ discovery.
 #   (BUYER_PRIVATE_KEY, testnet) or .env.mainnet (BUYER_PRIVATE_KEY, real money),
 #   both git-ignored, in the x402_pay checkout.
 ddev start && ddev composer install
-ddev drush si standard --site-name=Ombú -y
-ddev drush en ombu search_api search_api_db ai_provider_universal_terms ai_provider_universal_factcheck -y
+ddev drush si --existing-config -y                  # the site from config/sync, in one pass
+ddev drush locale:check && ddev drush locale:update  # translations, the module's own .po included
 ddev drush php:script ../scripts/sellers-llm.php    # the model behind two sellers
 ddev drush php:script ../scripts/seed-listings.php  # our five listings
 ddev drush ombu:import-circle && ddev drush sapi-i # or its feed: ombu:feed-import circle

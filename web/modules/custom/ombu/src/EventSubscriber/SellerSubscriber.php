@@ -23,6 +23,8 @@ final class SellerSubscriber implements EventSubscriberInterface {
 
   /**
    * Services that wait on a model: the buyer's payment must outlive them.
+   * They also settle the payment first (x402 `upfront`), so the payment
+   * doesn't expire while the model works (e.g. Solana blockhash ~60-90 s).
    */
   private const SLOW = ['terms', 'factcheck', 'aitext', 'plagiarism'];
 
@@ -88,6 +90,7 @@ final class SellerSubscriber implements EventSubscriberInterface {
     $event->setMimeType('application/json');
     if (in_array($service, self::SLOW, TRUE)) {
       $event->setTimeout(600);
+      $event->settleFirst();
     }
   }
 

@@ -1,0 +1,138 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\Tests\ombu\Unit;
+
+use Drupal\commerce_product\Entity\ProductInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Site\Settings;
+use Drupal\key\KeyRepositoryInterface;
+use Drupal\ombu\EventSubscriber\SellerSubscriber;
+use Drupal\ombu\Sellers;
+use Drupal\x402_pay\Event\PriceEvent;
+use Drupal\x402_pay\Plugin\Field\FieldType\X402PriceItem;
+use Drupal\x402_pay\Signer;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Prophecy\PhpUnit\ProphecyTrait;
+use Symfony\Component\HttpFoundation\Request;
+
+/**
+ * SellerSubscriber: the four model services settle upfront (x402 `upfront`).
+ */
+#[Group('ombu')]
+final class SellerSubscriberTest extends TestCase {
+
+  use ProphecyTrait;
+
+  private SellerSubscriber $subscriber;
+  private Sellers $sellers;
+
+  protected function setUp(): void {
+    $this->sellers = $this->prophesize(Sellers::class)->reveal();
+    $this->subscriber = new SellerSubscriber($this->sellers);
+    new Settings(['ombu_solana_network' => 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp']);
+  }
+
+  /**
+   * Creates a PriceEvent with a mocked listing and seller.
+   */
+  private function createPriceEvent(string $service, bool $published = TRUE): PriceEvent {
+    $entity = $this->prophesize(ProductInterface::class);
+    $entity->isPublished()->willReturn($published);
+    $entity->hasField('field_service')->willReturn(TRUE);
+    $entity->get('field_service')->willReturn(['value' => $service]);
+    $entity->get('field_seller_address')->willReturn(['value' => '0x1234567890123456789012345678901234567890']);
+    $entity->get('field_seller_key')->willReturn(['value' => 'seller_key']);
+    $entity->get('field_x402_price')->willReturn(
+      $this->prophesize(\Drupal\Core\Field\FieldItemListInterface::class)->reveal()
+    );
+
+    $item = $this->prophesize(X402PriceItem::class);
+    $item->getSetting('network')->willReturn('ethereum');
+
+    $request = Request::create('/', 'POST', content: json_encode([]));
+    $account = $this->prophesize(AccountInterface::class)->reveal();
+
+    return new PriceEvent($entity->reveal(), $item->reveal(), 'default', $request, $account, '0.01', FALSE);
+  }
+
+  /**
+   * Tests that SLOW services call settleFirst().
+   *
+   * @param string $service
+   *   The service name.
+   */
+  #[TestCase('terms')]
+  #[TestCase('factcheck')]
+  #[TestCase('aitext')]
+  #[TestCase('plagiarism')]
+  public function testSlowServicesSettleFirst(string $service): void {
+    $event = $this->createPriceEvent($service);
+
+    $this->sellers->address($event->entity)->willReturn('0x1234567890123456789012345678901234567890');
+    $this->sellers->network($event->entity)->willReturn('ethereum');
+
+    $this->subscriber->onPrice($event);
+
+    $this->assertTrue($event->settlesFirst(), "Service '$service' should call settleFirst()");
+    $this->assertSame(600, $event->timeout(), "Service '$service' should have 600s timeout");
+  }
+
+  /**
+   * Tests that non-SLOW services do NOT call settleFirst().
+   *
+   * @param string $service
+   *   The service name.
+   */
+  #[TestCase('ping')]
+  #[TestCase('markdown')]
+  #[TestCase('names')]
+  #[TestCase('sellercheck')]
+  public function testFastServicesDoNotSettleFirst(string $service): void {
+    $event = $this->createPriceEvent($service);
+
+    $this->sellers->address($event->entity)->willReturn('0x1234567890123456789012345678901234567890');
+    $this->sellers->network($event->entity)->willReturn('ethereum');
+
+    $this->subscriber->onPrice($event);
+
+    $this->assertFalse($event->settlesFirst(), "Service '$service' should NOT call settleFirst()");
+    $this->assertSame(600, $event->timeout(), "Fast services don't get extended timeout");
+  }
+
+  /**
+   * Tests that unpublished listings are denied.
+   */
+  public function testUnpublishedListingIsDenied(): void {
+    $event = $this->createPriceEvent('terms', FALSE);
+
+    $this->subscriber->onPrice($event);
+
+    $this->assertTrue($event->isDenied(), 'Unpublished listing should be denied');
+  }
+
+  /**
+   * Tests that listings without field_service are skipped.
+   */
+  public function testListingWithoutFieldServiceIsSkipped(): void {
+    $entity = $this->prophesize(ProductInterface::class);
+    $entity->isPublished()->willReturn(TRUE);
+    $entity->hasField('field_service')->willReturn(FALSE);
+
+    $item = $this->prophesize(X402PriceItem::class);
+    $item->getSetting('network')->willReturn('ethereum');
+
+    $request = Request::create('/', 'POST', content: json_encode([]));
+    $account = $this->prophesize(AccountInterface::class)->reveal();
+
+    $event = new PriceEvent($entity->reveal(), $item->reveal(), 'default', $request, $account, '0.01', FALSE);
+
+    $this->subscriber->onPrice($event);
+
+    $this->assertFalse($event->isDenied(), 'Should not deny');
+    $this->assertFalse($event->settlesFirst(), 'Should not settle first');
+  }
+
+}

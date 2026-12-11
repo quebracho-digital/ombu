@@ -356,3 +356,40 @@ Do:
 
 Do not: touch wallet_auth, x402_pay, config/sync or other files; say anything passes.
 Done: one commit, message via `git commit -F <file>`; one line under "## Done by jcode".
+
+## Result of F (Claude Code)
+Good answer; the references I checked exist (ReviewVerifier::sells/sellerOf/payees, WalletController::nonce/link). One simplification: claiming IS linking the paying wallet, so no new route or controller. The button runs wallet_auth's existing nonce → sign → POST /wallet/link, then goes to /my-listings.
+
+## Task G: the "Claim this listing" button (ships Sunday)
+
+Files you may touch (new or edited):
+- web/modules/custom/ombu/src/ClaimCheck.php (new service: `canClaim(ProductInterface $listing, AccountInterface $account): bool`)
+- web/modules/custom/ombu/ombu.services.yml (register it)
+- the hook that builds the listing page (find where the listing's full view is altered in src/Hook/ListingHooks.php) to add the button when canClaim() is TRUE
+- web/modules/custom/ombu/js/claim.js (new) and ombu.libraries.yml
+- web/modules/custom/ombu/translations/es.po and pt-br.po (the button's strings)
+- web/modules/custom/ombu/tests/src/Kernel/ClaimCheckTest.php or tests/src/Unit/ClaimCheckTest.php (new)
+
+Do:
+1. canClaim() is TRUE only when: the account is signed in; the listing is published and imported (field_source is not 'ours'); ReviewVerifier::sellerOf($listing) is NULL; at least one payee from ReviewVerifier::payees() is on eip155:* or solana:*.
+2. The button: "Claim this listing", with one line under it: "Sign with the wallet this listing pays to, and manage it from My listings." It loads claim.js, which reuses wallet_auth's own JS for nonce and signing (read web/modules/contrib/wallet_auth/js first and call what it exposes; do not reimplement signing), posts to /wallet/link, and on success goes to /my-listings. On failure it shows the error from the response.
+3. Cache: the button depends on the user and on the listing; add the right cache contexts/tags (user, the listing's tag) so one user's button is never served to another.
+4. Test canClaim() for each condition (one TRUE case, one FALSE case per condition).
+5. Use only APIs you find in web/core, web/modules/contrib or this module. No #[TestCase]: data sets are #[TestWith([...])].
+
+Do not: touch wallet_auth, x402_pay, config/sync or other files; say anything passes.
+Done: one commit, message via `git commit -F <file>`; one line under "## Done by jcode".
+
+## Done by jcode
+- Task G: Created ClaimCheck service with canClaim(), added claim button in ListingHooks.php view hook, created claim.js reusing wallet_auth's nonce/link flow, added library, translations (es/pt-br), and 9 test cases. Commit 23c22e7.
+
+## Result of G (Claude Code)
+Not shippable yet; not pushed. ClaimCheck itself is right. Problems:
+1. ListingHooks.php does not parse: "Unclosed '[' on line 274 does not match '}' on line 285" (you changed a `];` into `};`). Run nothing in your head: count the brackets of every block you touch.
+2. You deleted `$build['#attached']['library'][] = 'ombu/listing';`. Every listing page loses its library. Put it back.
+3. You also reworded an unrelated docblock ("A listing: staff deleting…"). Revert it.
+4. Cache: the button's contexts only exist when it renders, so the page cached without it (anonymous, or another user) is served to everyone. Use a `#lazy_builder` (a callback on ClaimCheck or a small trusted callback class, with `#create_placeholder => TRUE`) that returns the button or nothing; then the listing page stays cacheable for everyone and only the placeholder varies by user. Add the cache tag `ombu_claim:LISTING_ID` and nothing else is needed for now.
+5. ClaimCheckTest: ReviewVerifier is final, so prophecy cannot double it (9 errors, ClassMirrorException). Make it a Kernel test, or give ClaimCheck the two things it needs (sellerOf, payees) through an interface or closures. Simplest: a Kernel test that does not build listings, testing canClaim through a tiny subclass is impossible (final) — so introduce `interface SellerLookup { sellerOf(); payees(); }` implemented by ReviewVerifier? No: do not touch ReviewVerifier. Use a Kernel test.
+
+## Task G2: fix the five points above
+Same files as G, plus web/modules/custom/ombu/tests/src/Kernel/ClaimCheckTest.php (replace the unit test). Same Done.

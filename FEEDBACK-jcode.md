@@ -127,3 +127,26 @@ Do:
 Do not: touch config/sync, any other config or code.
 
 Done: one commit with only these files, message via `git commit -F <file>`; one line under "## Done by jcode" with how many entries you added per language and any conflicts.
+
+## Done by jcode
+- Task C: Added 22 entries to es.po and 22 entries to pt-br.po from config/install/language/{es,pt-br}/; deleted the entire config/install/language/ folder (31 files). Commit 554b423. No conflicts with existing .po entries.
+
+## Result of C (Claude Code)
+Good. Both .po files are valid, `drush si --existing-config` finishes in one pass, and the Spanish label of field_source arrives. (Next time, write your Done line.)
+
+## Task D: the differences between a fresh install and config/sync
+
+freshinstall-config.diff (repo root) is `diff -ru <config exported right after a fresh install> config/sync`: 86 differences. Lines `-` = what the fresh install produced, `+` = config/sync. config/sync was last exported from production on 2026-12-07; code changed after that.
+
+Files you may touch:
+- web/modules/custom/ombu/config/install/, config/optional/, ombu.install, ombu.info.yml
+- this file
+
+Do:
+1. Classify every difference (one line each, in a table under "## Answer D (jcode)"):
+   - STALE: config/sync is older than the code (e.g. an update hook or newer module code produces it). Fix: re-export from production, not by hand.
+   - INSTALL: the fresh install builds something wrong or misses something (a module not enabled, a field missing, a translation missing). Give the cause and file:line.
+   - NOISE: generated or environment values (discovered models, keys, hashes, dates).
+2. Fix only the INSTALL ones, in the files above. One commit, message via `git commit -F <file>`, that names each fix.
+
+Do not: edit config/sync, composer.json or code outside ombu.install; delete freshinstall-config.diff; say anything "works".

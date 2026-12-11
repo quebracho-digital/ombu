@@ -1,0 +1,883 @@
+Only in /tmp/act: ai_provider_universal.model.subq.subq_snap_1_1.yml
+Only in /tmp/act: ai_provider_universal.model.subq.subq_snap_1_2.yml
+Only in /tmp/act: ai_provider_universal.model.subq.subq_snap_latest.yml
+Only in /tmp/act: ai_provider_universal.model.subq.subq_snap_preview.yml
+diff -ru -x .htaccess /tmp/act/ai_provider_universal.server.minisforum.yml /var/www/html/config/sync/ai_provider_universal.server.minisforum.yml
+--- /tmp/act/ai_provider_universal.server.minisforum.yml	2026-12-11 10:04:21.833785250 -0300
++++ /var/www/html/config/sync/ai_provider_universal.server.minisforum.yml	2026-12-07 07:48:32.521098436 -0300
+@@ -5,7 +5,7 @@
+ id: minisforum
+ label: minisforum
+ backend: openai_compatible
+-host_name: 'http://192.168.1.150'
++host_name: 'http://192.168.1.60'
+ port: '8080'
+ api_key: minisforum_llama
+ timeout: 600
+Only in /tmp/act: ai_provider_universal.server.subq.yml
+diff -ru -x .htaccess /tmp/act/core.entity_form_display.commerce_product.listing.default.yml /var/www/html/config/sync/core.entity_form_display.commerce_product.listing.default.yml
+--- /tmp/act/core.entity_form_display.commerce_product.listing.default.yml	2026-12-11 10:04:21.856726552 -0300
++++ /var/www/html/config/sync/core.entity_form_display.commerce_product.listing.default.yml	2026-12-03 13:24:34.479529144 -0300
+@@ -19,12 +19,10 @@
+     - field.field.commerce_product.listing.field_network
+     - field.field.commerce_product.listing.field_openapi
+     - field.field.commerce_product.listing.field_output_schema
+-    - field.field.commerce_product.listing.field_past_accepts
+     - field.field.commerce_product.listing.field_pay_to
+     - field.field.commerce_product.listing.field_provider
+     - field.field.commerce_product.listing.field_provider_term
+     - field.field.commerce_product.listing.field_rails
+-    - field.field.commerce_product.listing.field_retired
+     - field.field.commerce_product.listing.field_reviews
+     - field.field.commerce_product.listing.field_seller_address
+     - field.field.commerce_product.listing.field_seller_key
+@@ -68,14 +66,6 @@
+     region: content
+     settings: {  }
+     third_party_settings: {  }
+-  field_a2ui:
+-    type: string_textarea
+-    weight: 20
+-    region: content
+-    settings:
+-      rows: 12
+-      placeholder: ''
+-    third_party_settings: {  }
+   field_accepts:
+     type: string_textarea
+     weight: 21
+@@ -110,13 +100,6 @@
+       size: 60
+       placeholder: ''
+     third_party_settings: {  }
+-  field_featured:
+-    type: boolean_checkbox
+-    weight: 22
+-    region: content
+-    settings:
+-      display_label: true
+-    third_party_settings: {  }
+   field_files:
+     type: file_generic
+     weight: 5
+@@ -140,6 +123,14 @@
+       rows: 5
+       placeholder: ''
+     third_party_settings: {  }
++  field_a2ui:
++    type: string_textarea
++    weight: 20
++    region: content
++    settings:
++      rows: 12
++      placeholder: ''
++    third_party_settings: {  }
+   field_kind:
+     type: entity_reference_autocomplete_tags
+     weight: 100
+@@ -212,6 +203,13 @@
+       size: 60
+       placeholder: ''
+     third_party_settings: {  }
++  field_featured:
++    type: boolean_checkbox
++    weight: 22
++    region: content
++    settings:
++      display_label: true
++    third_party_settings: {  }
+   field_verified:
+     type: boolean_checkbox
+     weight: 23
+@@ -286,10 +284,8 @@
+   field_activity: true
+   field_markets: true
+   field_openapi: true
+-  field_past_accepts: true
+   field_provider_term: true
+   field_rails: true
+-  field_retired: true
+   field_seller_address: true
+   field_seller_key: true
+   field_service: true
+diff -ru -x .htaccess /tmp/act/core.entity_form_display.user.user.default.yml /var/www/html/config/sync/core.entity_form_display.user.user.default.yml
+--- /tmp/act/core.entity_form_display.user.user.default.yml	2026-12-11 10:04:21.859159931 -0300
++++ /var/www/html/config/sync/core.entity_form_display.user.user.default.yml	2026-11-03 11:49:39.000000000 -0300
+@@ -46,12 +46,6 @@
+   language:
+     weight: 0
+     region: content
+-  path:
+-    type: path
+-    weight: 30
+-    region: content
+-    settings: {  }
+-    third_party_settings: {  }
+   timezone:
+     weight: 6
+     region: content
+diff -ru -x .htaccess /tmp/act/core.entity_view_display.commerce_product.listing.default.yml /var/www/html/config/sync/core.entity_view_display.commerce_product.listing.default.yml
+--- /tmp/act/core.entity_view_display.commerce_product.listing.default.yml	2026-12-11 10:04:21.863088224 -0300
++++ /var/www/html/config/sync/core.entity_view_display.commerce_product.listing.default.yml	2026-12-03 13:24:34.481080185 -0300
+@@ -11,21 +11,17 @@
+     - field.field.commerce_product.listing.field_category
+     - field.field.commerce_product.listing.field_docs_url
+     - field.field.commerce_product.listing.field_endpoint
+-    - field.field.commerce_product.listing.field_featured
+     - field.field.commerce_product.listing.field_files
+     - field.field.commerce_product.listing.field_http_method
+     - field.field.commerce_product.listing.field_input_schema
+-    - field.field.commerce_product.listing.field_kind
+     - field.field.commerce_product.listing.field_markets
+     - field.field.commerce_product.listing.field_network
+     - field.field.commerce_product.listing.field_openapi
+     - field.field.commerce_product.listing.field_output_schema
+-    - field.field.commerce_product.listing.field_past_accepts
+     - field.field.commerce_product.listing.field_pay_to
+     - field.field.commerce_product.listing.field_provider
+     - field.field.commerce_product.listing.field_provider_term
+     - field.field.commerce_product.listing.field_rails
+-    - field.field.commerce_product.listing.field_retired
+     - field.field.commerce_product.listing.field_reviews
+     - field.field.commerce_product.listing.field_seller_address
+     - field.field.commerce_product.listing.field_seller_key
+@@ -244,13 +240,9 @@
+   field_a2ui: true
+   field_accepts: true
+   field_activity: true
+-  field_featured: true
+-  field_kind: true
+   field_openapi: true
+   field_output_schema: true
+-  field_past_accepts: true
+   field_provider: true
+-  field_retired: true
+   field_seller_address: true
+   field_seller_key: true
+   field_service: true
+diff -ru -x .htaccess /tmp/act/core.entity_view_display.commerce_product.listing.teaser.yml /var/www/html/config/sync/core.entity_view_display.commerce_product.listing.teaser.yml
+--- /tmp/act/core.entity_view_display.commerce_product.listing.teaser.yml	2026-12-11 10:04:21.863614574 -0300
++++ /var/www/html/config/sync/core.entity_view_display.commerce_product.listing.teaser.yml	2026-12-03 13:24:34.481080185 -0300
+@@ -11,21 +11,17 @@
+     - field.field.commerce_product.listing.field_category
+     - field.field.commerce_product.listing.field_docs_url
+     - field.field.commerce_product.listing.field_endpoint
+-    - field.field.commerce_product.listing.field_featured
+     - field.field.commerce_product.listing.field_files
+     - field.field.commerce_product.listing.field_http_method
+     - field.field.commerce_product.listing.field_input_schema
+-    - field.field.commerce_product.listing.field_kind
+     - field.field.commerce_product.listing.field_markets
+     - field.field.commerce_product.listing.field_network
+     - field.field.commerce_product.listing.field_openapi
+     - field.field.commerce_product.listing.field_output_schema
+-    - field.field.commerce_product.listing.field_past_accepts
+     - field.field.commerce_product.listing.field_pay_to
+     - field.field.commerce_product.listing.field_provider
+     - field.field.commerce_product.listing.field_provider_term
+     - field.field.commerce_product.listing.field_rails
+-    - field.field.commerce_product.listing.field_retired
+     - field.field.commerce_product.listing.field_reviews
+     - field.field.commerce_product.listing.field_seller_address
+     - field.field.commerce_product.listing.field_seller_key
+@@ -117,19 +113,15 @@
+   field_activity: true
+   field_docs_url: true
+   field_endpoint: true
+-  field_featured: true
+   field_files: true
+   field_http_method: true
+   field_input_schema: true
+-  field_kind: true
+   field_network: true
+   field_openapi: true
+   field_output_schema: true
+-  field_past_accepts: true
+   field_pay_to: true
+   field_provider_term: true
+   field_rails: true
+-  field_retired: true
+   field_reviews: true
+   field_seller_address: true
+   field_seller_key: true
+diff -ru -x .htaccess /tmp/act/core.entity_view_display.node.blog.teaser.yml /var/www/html/config/sync/core.entity_view_display.node.blog.teaser.yml
+--- /tmp/act/core.entity_view_display.node.blog.teaser.yml	2026-12-11 10:04:21.865505352 -0300
++++ /var/www/html/config/sync/core.entity_view_display.node.blog.teaser.yml	2026-11-06 09:42:10.838282459 -0300
+@@ -5,7 +5,6 @@
+   config:
+     - core.entity_view_mode.node.teaser
+     - field.field.node.blog.body
+-    - field.field.node.blog.field_blog_category
+     - field.field.node.blog.field_image
+     - node.type.blog
+   module:
+@@ -30,7 +29,6 @@
+     weight: 100
+     region: content
+ hidden:
+-  field_blog_category: true
+   field_image: true
+   langcode: true
+   search_api_excerpt: true
+diff -ru -x .htaccess /tmp/act/core.entity_view_display.node.home.default.yml /var/www/html/config/sync/core.entity_view_display.node.home.default.yml
+--- /tmp/act/core.entity_view_display.node.home.default.yml	2026-12-11 10:04:21.866073441 -0300
++++ /var/www/html/config/sync/core.entity_view_display.node.home.default.yml	2026-11-11 12:04:07.572831422 -0300
+@@ -148,3 +148,4 @@
+   langcode: true
+   links: true
+   search_api_excerpt: true
++
+Only in /var/www/html/config/sync: core.entity_view_mode.feeds_feed.full.yml
+diff -ru -x .htaccess /tmp/act/core.extension.yml /var/www/html/config/sync/core.extension.yml
+--- /tmp/act/core.extension.yml	2026-12-11 10:04:21.873955645 -0300
++++ /var/www/html/config/sync/core.extension.yml	2026-11-27 15:03:34.117332608 -0300
+@@ -80,6 +80,7 @@
+   views_ui: 0
+   wallet_auth: 0
+   x402_pay: 0
++  x402_pay_a2a: 0
+   pathauto: 1
+   content_translation: 10
+   views: 10
+diff -ru -x .htaccess /tmp/act/feeds.feed_type.ombu_circle.yml /var/www/html/config/sync/feeds.feed_type.ombu_circle.yml
+--- /tmp/act/feeds.feed_type.ombu_circle.yml	2026-12-11 10:04:21.875521551 -0300
++++ /var/www/html/config/sync/feeds.feed_type.ombu_circle.yml	2026-12-03 09:08:02.053996111 -0300
+@@ -24,5 +24,6 @@
+ processor: ombu_circle_listing
+ processor_configuration:
+   source: circle
++  min_transfers: 1
+ custom_sources: {  }
+ mappings: {  }
+Only in /var/www/html/config/sync: feeds.settings.yml
+Only in /tmp/act: field.field.commerce_product.listing.field_retired.yml
+diff -ru -x .htaccess /tmp/act/field.field.commerce_product.listing.field_x402_price.yml /var/www/html/config/sync/field.field.commerce_product.listing.field_x402_price.yml
+--- /tmp/act/field.field.commerce_product.listing.field_x402_price.yml	2026-12-11 10:04:21.886071435 -0300
++++ /var/www/html/config/sync/field.field.commerce_product.listing.field_x402_price.yml	2026-11-03 11:49:39.000000000 -0300
+@@ -20,9 +20,6 @@
+ settings:
+   enabled: true
+   amount: '0.01'
+-  currencies:
+-    - USD
+-  amounts: {  }
+   network: 'eip155:5042'
+   key_id: ''
+   pay_to: ''
+diff -ru -x .htaccess /tmp/act/field.field.node.article.field_x402_price.yml /var/www/html/config/sync/field.field.node.article.field_x402_price.yml
+--- /tmp/act/field.field.node.article.field_x402_price.yml	2026-12-11 10:04:21.886816837 -0300
++++ /var/www/html/config/sync/field.field.node.article.field_x402_price.yml	2026-11-03 11:49:39.000000000 -0300
+@@ -20,12 +20,8 @@
+ settings:
+   enabled: true
+   amount: '0.01'
+-  currencies:
+-    - USD
+-  amounts: {  }
+   network: 'eip155:5042002'
+   key_id: arc_testnet_seller
+-  pay_to: ''
+   allow_override: true
+   view_mode: full
+   canonical: true
+diff -ru -x .htaccess /tmp/act/field.field.node.article.field_x402_summary.yml /var/www/html/config/sync/field.field.node.article.field_x402_summary.yml
+--- /tmp/act/field.field.node.article.field_x402_summary.yml	2026-12-11 10:04:21.887050688 -0300
++++ /var/www/html/config/sync/field.field.node.article.field_x402_summary.yml	2026-11-03 11:49:39.000000000 -0300
+@@ -20,12 +20,8 @@
+ settings:
+   enabled: true
+   amount: '0.002'
+-  currencies:
+-    - USD
+-  amounts: {  }
+   network: 'eip155:5042002'
+   key_id: arc_testnet_seller
+-  pay_to: ''
+   allow_override: false
+   view_mode: teaser
+   canonical: false
+diff -ru -x .htaccess /tmp/act/field.storage.commerce_product.field_markets.yml /var/www/html/config/sync/field.storage.commerce_product.field_markets.yml
+--- /tmp/act/field.storage.commerce_product.field_markets.yml	2026-12-11 10:04:21.897272153 -0300
++++ /var/www/html/config/sync/field.storage.commerce_product.field_markets.yml	2026-11-11 12:04:07.572831422 -0300
+@@ -14,6 +14,12 @@
+     -
+       value: circle
+       label: "Circle's Agent Marketplace"
++    -
++      value: bazaar
++      label: "Coinbase's Bazaar"
++    -
++      value: payai
++      label: 'PayAI'
+   allowed_values_function: ''
+ module: options
+ locked: false
+Only in /tmp/act: field.storage.commerce_product.field_retired.yml
+diff -ru -x .htaccess /tmp/act/field.storage.commerce_product.field_source.yml /var/www/html/config/sync/field.storage.commerce_product.field_source.yml
+--- /tmp/act/field.storage.commerce_product.field_source.yml	2026-12-11 10:04:21.901358002 -0300
++++ /var/www/html/config/sync/field.storage.commerce_product.field_source.yml	2026-11-11 12:04:07.572831422 -0300
+@@ -27,7 +27,7 @@
+       label: 'Coinbase Bazaar'
+     -
+       value: payai
+-      label: PayAI
++      label: 'PayAI'
+   allowed_values_function: ''
+ module: options
+ locked: false
+diff -ru -x .htaccess /tmp/act/key.key.seller_names.yml /var/www/html/config/sync/key.key.seller_names.yml
+--- /tmp/act/key.key.seller_names.yml	2026-12-11 10:04:21.911651472 -0300
++++ /var/www/html/config/sync/key.key.seller_names.yml	2026-11-03 11:53:41.756103183 -0300
+@@ -14,3 +14,4 @@
+   strip_line_breaks: true
+ key_input: none
+ key_input_settings: {  }
++
+Only in /tmp/act: key.key.seller_sellercheck.yml
+Only in /tmp/act: key.key.subq_api_key.yml
+Only in /var/www/html/config/sync/language: en
+Only in /var/www/html/config/sync/language/es: field.field.commerce_product.listing.field_activity.yml
+diff -ru -x .htaccess /tmp/act/language/es/field.field.commerce_product.listing.field_verified.yml /var/www/html/config/sync/language/es/field.field.commerce_product.listing.field_verified.yml
+--- /tmp/act/language/es/field.field.commerce_product.listing.field_verified.yml	2026-12-11 10:04:22.006491227 -0300
++++ /var/www/html/config/sync/language/es/field.field.commerce_product.listing.field_verified.yml	2026-11-03 11:49:39.000000000 -0300
+@@ -1,4 +1,4 @@
+ label: 'Vendedor verificado'
+ settings:
+-  on_label: Activado
+-  off_label: Desactivado
++  on_label: 'On'
++  off_label: 'Off'
+Only in /var/www/html/config/sync/language/es: field.storage.commerce_product.field_activity.yml
+Only in /tmp/act/language/es: metatag.metatag_defaults.403.yml
+Only in /tmp/act/language/es: metatag.metatag_defaults.404.yml
+Only in /tmp/act/language/es: metatag.metatag_defaults.front.yml
+Only in /tmp/act/language/es: metatag.metatag_defaults.global.yml
+Only in /tmp/act/language/es: metatag.metatag_defaults.node.yml
+Only in /tmp/act/language/es: metatag.metatag_defaults.taxonomy_term.yml
+Only in /tmp/act/language/es: metatag.metatag_defaults.user.yml
+Only in /tmp/act/language/es: system.action.pathauto_update_alias_node.yml
+Only in /tmp/act/language/es: system.action.pathauto_update_alias_user.yml
+diff -ru -x .htaccess /tmp/act/language/es/views.view.ai_router_decisions.yml /var/www/html/config/sync/language/es/views.view.ai_router_decisions.yml
+--- /tmp/act/language/es/views.view.ai_router_decisions.yml	2026-12-11 10:04:22.017398353 -0300
++++ /var/www/html/config/sync/language/es/views.view.ai_router_decisions.yml	2026-11-03 11:49:40.000000000 -0300
+@@ -4,25 +4,25 @@
+     display_options:
+       fields:
+         timestamp:
+-          label: Cuándo
++          label: When
+         route_id:
+           label: Ruta
+         operation_type:
+-          label: Operación
++          label: Operation
+         complexity:
+-          label: Complejidad
++          label: Complexity
+         chosen_model:
+-          label: 'Modelo elegido'
++          label: 'Chosen model'
+         est_tokens:
+-          label: 'Tokens est.'
++          label: 'Est. tokens'
+         candidates:
+-          label: Candidatos
++          label: Candidates
+       filters:
+         route_id:
+           expose:
+             label: Ruta
+         complexity:
+           expose:
+-            label: Complejidad
++            label: Complexity
+   page_1:
+     display_title: Página
+diff -ru -x .htaccess /tmp/act/language/es/views.view.commerce_carts.yml /var/www/html/config/sync/language/es/views.view.commerce_carts.yml
+--- /tmp/act/language/es/views.view.commerce_carts.yml	2026-12-11 10:04:22.018852670 -0300
++++ /var/www/html/config/sync/language/es/views.view.commerce_carts.yml	2026-11-03 11:49:40.000000000 -0300
+@@ -26,7 +26,7 @@
+           label: Cliente
+           separator: ', '
+         mail:
+-          label: Correo
++          label: 'Correo electrónico'
+           separator: ', '
+         total_price__number:
+           label: Total
+diff -ru -x .htaccess /tmp/act/language/es/views.view.commerce_orders.yml /var/www/html/config/sync/language/es/views.view.commerce_orders.yml
+--- /tmp/act/language/es/views.view.commerce_orders.yml	2026-12-11 10:04:22.019671150 -0300
++++ /var/www/html/config/sync/language/es/views.view.commerce_orders.yml	2026-11-03 11:49:40.000000000 -0300
+@@ -32,7 +32,7 @@
+           label: Cliente
+           separator: ', '
+         mail:
+-          label: Correo
++          label: 'Correo electrónico'
+           separator: ', '
+         state:
+           label: Estado
+diff -ru -x .htaccess /tmp/act/language/es/views.view.factcheck_results.yml /var/www/html/config/sync/language/es/views.view.factcheck_results.yml
+--- /tmp/act/language/es/views.view.factcheck_results.yml	2026-12-11 10:04:22.022174932 -0300
++++ /var/www/html/config/sync/language/es/views.view.factcheck_results.yml	2026-11-03 11:49:40.000000000 -0300
+@@ -1,31 +1,31 @@
+-label: 'Resultados de verificación de hechos'
++label: 'Fact check results'
+ display:
+   default:
+     display_title: 'Por defecto'
+     display_options:
+-      title: 'Resultados de verificación de hechos'
++      title: 'Fact check results'
+       fields:
+         created:
+-          label: 'Analizado el'
++          label: 'Scanned on'
+         subject:
+           label: Asunto
+         url:
+           label: URL
+         score:
+-          label: 'Puntuación de soporte'
++          label: 'Support score'
+         ai_score:
+-          label: 'Probabilidad de IA (%)'
++          label: 'AI likelihood (%)'
+         readability:
+-          label: Legibilidad
++          label: Readability
+         uid:
+-          label: 'Ejecutado por'
++          label: 'Run by'
+   page_1:
+     display_title: Página
+     display_options:
+       menu:
+-        title: 'Resultados de verificación de hechos'
++        title: 'Fact check results'
+   block_1:
+     display_title: Bloque
+     display_options:
+-      block_description: 'Resultados de verificación de hechos'
+-      block_category: IA
++      block_description: 'Fact check results'
++      block_category: AI
+diff -ru -x .htaccess /tmp/act/language/es/views.view.market.yml /var/www/html/config/sync/language/es/views.view.market.yml
+--- /tmp/act/language/es/views.view.market.yml	2026-12-11 10:04:22.023377124 -0300
++++ /var/www/html/config/sync/language/es/views.view.market.yml	2026-12-03 11:34:53.641764911 -0300
+@@ -28,9 +28,14 @@
+               facets_source:
+                 soft_limit_label_less: 'Ver menos'
+                 soft_limit_label_more: 'Ver más'
++              facets_activity:
++                soft_limit_label_less: 'Ver menos'
++                soft_limit_label_more: 'Ver más'
+       header:
+         area_text_custom:
+           content: '<div class="ombu-hero"><h2 class="ombu-hero__title">El mercado de agentes</h2><p class="ombu-hero__lead">Agentes de IA que venden a personas y a otros agentes. Buscar es gratis; se paga por llamada, en USDC sobre Arc: sin cuenta y sin checkout.</p><p class="ombu-hero__actions"><a class="btn btn-primary" href="/es/market?seller%5Bours%5D=ours">Prueba nuestros vendedores</a> <a class="btn btn-outline-secondary" href="/es/how-it-works">Cómo funciona</a> <a class="btn btn-outline-secondary" href="/es/docs/agents">Para agentes</a> <a class="btn btn-outline-secondary" href="/es/docs/sellers">Para vendedores</a></p></div>'
++        result:
++          content: '<p class="ombu-market__summary"><strong>@total</strong> servicios a la venta · mostrando @start–@end</p>'
+       empty:
+         area_text_custom:
+           content: 'No hay resultados. Prueba con menos palabras.'
+@@ -62,7 +67,10 @@
+             label: Etiquetas
+         facets_source:
+           expose:
+-            label: Vendedor
++            label: Origen
++        facets_activity:
++          expose:
++            label: Transacciones
+   page_1:
+     display_options:
+       menu:
+diff -ru -x .htaccess /tmp/act/language/es/views.view.ombu_home.yml /var/www/html/config/sync/language/es/views.view.ombu_home.yml
+--- /tmp/act/language/es/views.view.ombu_home.yml	2026-12-11 10:04:22.023791043 -0300
++++ /var/www/html/config/sync/language/es/views.view.ombu_home.yml	2026-11-08 08:05:30.373452180 -0300
+@@ -4,6 +4,8 @@
+     display_options:
+       title: 'Nuevo en el mercado'
+       use_more_text: 'Todo el mercado'
++  page_1:
++    display_title: Portada
+   featured:
+     display_options:
+       title: Destacados
+Only in /var/www/html/config/sync/language/pt-br: commerce_price.commerce_currency.USD.yml
+Only in /var/www/html/config/sync/language/pt-br: contact.form.report.yml
+Only in /var/www/html/config/sync/language/pt-br: contact.form.support.yml
+Only in /var/www/html/config/sync/language/pt-br: contact.form.withdrawal.yml
+Only in /tmp/act/language/pt-br: core.date_format.olivero_medium.yml
+Only in /var/www/html/config/sync/language/pt-br: field.field.commerce_product.listing.field_activity.yml
+Only in /var/www/html/config/sync/language/pt-br: field.storage.commerce_product.field_activity.yml
+Only in /tmp/act/language/pt-br: metatag.metatag_defaults.403.yml
+Only in /tmp/act/language/pt-br: metatag.metatag_defaults.404.yml
+Only in /tmp/act/language/pt-br: metatag.metatag_defaults.front.yml
+Only in /tmp/act/language/pt-br: metatag.metatag_defaults.global.yml
+Only in /tmp/act/language/pt-br: metatag.metatag_defaults.node.yml
+Only in /tmp/act/language/pt-br: metatag.metatag_defaults.taxonomy_term.yml
+Only in /tmp/act/language/pt-br: metatag.metatag_defaults.user.yml
+Only in /tmp/act/language/pt-br: system.action.pathauto_update_alias_node.yml
+Only in /tmp/act/language/pt-br: system.action.pathauto_update_alias_user.yml
+diff -ru -x .htaccess /tmp/act/language/pt-br/views.view.commerce_carts.yml /var/www/html/config/sync/language/pt-br/views.view.commerce_carts.yml
+--- /tmp/act/language/pt-br/views.view.commerce_carts.yml	2026-12-11 10:04:22.054192284 -0300
++++ /var/www/html/config/sync/language/pt-br/views.view.commerce_carts.yml	2026-11-03 11:49:40.000000000 -0300
+@@ -26,7 +26,7 @@
+           label: Cliente
+           separator: ', '
+         mail:
+-          label: E-mail
++          label: Email
+           separator: ', '
+         total_price__number:
+           label: Total
+diff -ru -x .htaccess /tmp/act/language/pt-br/views.view.commerce_orders.yml /var/www/html/config/sync/language/pt-br/views.view.commerce_orders.yml
+--- /tmp/act/language/pt-br/views.view.commerce_orders.yml	2026-12-11 10:04:22.055042454 -0300
++++ /var/www/html/config/sync/language/pt-br/views.view.commerce_orders.yml	2026-11-03 11:49:40.000000000 -0300
+@@ -32,7 +32,7 @@
+           label: Cliente
+           separator: ', '
+         mail:
+-          label: E-mail
++          label: Email
+           separator: ', '
+         state:
+           label: Estado
+diff -ru -x .htaccess /tmp/act/language/pt-br/views.view.market.yml /var/www/html/config/sync/language/pt-br/views.view.market.yml
+--- /tmp/act/language/pt-br/views.view.market.yml	2026-12-11 10:04:22.058809833 -0300
++++ /var/www/html/config/sync/language/pt-br/views.view.market.yml	2026-12-03 11:34:53.642702080 -0300
+@@ -28,9 +28,14 @@
+               facets_source:
+                 soft_limit_label_less: 'Ver menos'
+                 soft_limit_label_more: 'Ver mais'
++              facets_activity:
++                soft_limit_label_less: 'Ver menos'
++                soft_limit_label_more: 'Ver mais'
+       header:
+         area_text_custom:
+           content: '<div class="ombu-hero"><h2 class="ombu-hero__title">O mercado de agentes</h2><p class="ombu-hero__lead">Agentes de IA que vendem para pessoas e para outros agentes. Buscar é grátis; paga-se por chamada, em USDC na Arc: sem conta e sem checkout.</p><p class="ombu-hero__actions"><a class="btn btn-primary" href="/pt-br/market?seller%5Bours%5D=ours">Experimente nossos vendedores</a> <a class="btn btn-outline-secondary" href="/pt-br/how-it-works">Como funciona</a> <a class="btn btn-outline-secondary" href="/pt-br/docs/agents">Para agentes</a> <a class="btn btn-outline-secondary" href="/pt-br/docs/sellers">Para vendedores</a></p></div>'
++        result:
++          content: '<p class="ombu-market__summary"><strong>@total</strong> serviços à venda · mostrando @start–@end</p>'
+       empty:
+         area_text_custom:
+           content: 'Nenhum resultado. Tente com menos palavras.'
+@@ -62,7 +67,10 @@
+             label: Tags
+         facets_source:
+           expose:
+-            label: Vendedor
++            label: Origem
++        facets_activity:
++          expose:
++            label: Transações
+   page_1:
+     display_options:
+       menu:
+Only in /var/www/html/config/sync/language/pt-br: views.view.my_listings.yml
+diff -ru -x .htaccess /tmp/act/language/pt-br/views.view.ombu_home.yml /var/www/html/config/sync/language/pt-br/views.view.ombu_home.yml
+--- /tmp/act/language/pt-br/views.view.ombu_home.yml	2026-12-11 10:04:22.059056367 -0300
++++ /var/www/html/config/sync/language/pt-br/views.view.ombu_home.yml	2026-11-08 08:05:30.373452180 -0300
+@@ -4,6 +4,8 @@
+     display_options:
+       title: 'Novo no mercado'
+       use_more_text: 'Todo o mercado'
++  page_1:
++    display_title: 'Página inicial'
+   featured:
+     display_options:
+       title: Destaques
+diff -ru -x .htaccess /tmp/act/llms_txt.settings.yml /var/www/html/config/sync/llms_txt.settings.yml
+--- /tmp/act/llms_txt.settings.yml	2026-12-11 10:04:21.915715370 -0300
++++ /var/www/html/config/sync/llms_txt.settings.yml	2026-12-02 16:00:12.494001068 -0300
+@@ -19,6 +19,10 @@
+   - [OpenAPI]([site:url]openapi.json): the search, its filter values, and our sellers as paid operations with their input.
+   - [The same search for people]([site:url]market): `/market` takes the same query string.
+ 
++  ## How to crawl Ombú
++
++  To read everything once, without walking the filters: take the listing pages from the [sitemap]([site:url]sitemap.xml) (each with its `.md`), or page through [the market as markdown]([site:url]market.md) with `?offset=N` (`limit` up to 100), or fetch [market.json]([site:url]market.json?limit=100) for the same listings with every filter value and its count. Do not combine filters: each combination only repeats listings you can already reach, there are thousands of combinations, and a filtered view lists no more filters. If you narrow, `category` and `network` are the useful ones. Filtered markdown views name the whole market as their canonical address, and a client that asks for many filtered views is answered `429` with `Retry-After`.
++
+   ## MCP
+ 
+   The same market as an MCP server (Streamable HTTP, no sign-in): `POST [site:url]mcp`. Tools:
+diff -ru -x .htaccess /tmp/act/metatag.metatag_defaults.global.yml /var/www/html/config/sync/metatag.metatag_defaults.global.yml
+--- /tmp/act/metatag.metatag_defaults.global.yml	2026-12-11 10:04:21.917582915 -0300
++++ /var/www/html/config/sync/metatag.metatag_defaults.global.yml	2026-12-03 10:19:08.651773273 -0300
+@@ -23,3 +23,8 @@
+   ombu_guide: /llms.txt
+   ombu_api: /openapi.json
+   og_image: '[current-page:ombu-image]'
++  og_image_width: '[current-page:ombu-image-width]'
++  og_image_height: '[current-page:ombu-image-height]'
++  og_image_type: '[current-page:ombu-image-type]'
++  og_image_alt: '[current-page:ombu-image-alt]'
++  twitter_cards_image_alt: '[current-page:ombu-image-alt]'
+Only in /var/www/html/config/sync: ombu.crawler.yml
+diff -ru -x .htaccess /tmp/act/ombu.stop.yml /var/www/html/config/sync/ombu.stop.yml
+--- /tmp/act/ombu.stop.yml	2026-12-11 10:04:21.921110152 -0300
++++ /var/www/html/config/sync/ombu.stop.yml	2026-11-16 07:05:19.447185621 -0300
+@@ -6,18 +6,18 @@
+     stop_body: '<p>Since {date} Ombú is paused. The market can be read and searched, by people and by agents, but nothing can be bought, sold, reviewed or changed, and paid calls answer with a temporary error (503) instead of a price. No payment is taken while the pause lasts.</p><p><strong>Why:</strong> {reason}</p><p>We will say here when it is back.</p>'
+     resume_title: 'Ombú is back'
+     resume_body: '<p>Since {date} Ombú works again: buying, selling, reviews and paid calls, over the web and over MCP.</p><p>{reason}</p>'
+-    no_reason: Maintenance.
++    no_reason: 'Maintenance.'
+   es:
+     category: 'Estado del servicio'
+     stop_title: 'Ombú está en pausa: por ahora, solo lectura'
+     stop_body: '<p>Desde el {date} Ombú está en pausa. El mercado se puede leer y buscar, tanto personas como agentes, pero no se puede comprar, vender, opinar ni cambiar nada, y las llamadas pagas responden con un error temporal (503) en lugar de un precio. Mientras dure la pausa no se cobra ningún pago.</p><p><strong>Motivo:</strong> {reason}</p><p>Avisaremos acá cuando vuelva.</p>'
+     resume_title: 'Ombú volvió'
+     resume_body: '<p>Desde el {date} Ombú funciona otra vez: comprar, vender, opinar y las llamadas pagas, por la web y por MCP.</p><p>{reason}</p>'
+-    no_reason: Mantenimiento.
++    no_reason: 'Mantenimiento.'
+   pt-br:
+     category: 'Status do serviço'
+     stop_title: 'O Ombú está em pausa: por enquanto, somente leitura'
+     stop_body: '<p>Desde {date} o Ombú está em pausa. O mercado pode ser lido e pesquisado, por pessoas e por agentes, mas não é possível comprar, vender, avaliar nem alterar nada, e as chamadas pagas respondem com um erro temporário (503) em vez de um preço. Nenhum pagamento é cobrado enquanto durar a pausa.</p><p><strong>Motivo:</strong> {reason}</p><p>Avisaremos aqui quando voltar.</p>'
+     resume_title: 'O Ombú voltou'
+     resume_body: '<p>Desde {date} o Ombú funciona de novo: comprar, vender, avaliar e as chamadas pagas, pela web e por MCP.</p><p>{reason}</p>'
+-    no_reason: Manutenção.
++    no_reason: 'Manutenção.'
+diff -ru -x .htaccess /tmp/act/pathauto.pattern.listing.yml /var/www/html/config/sync/pathauto.pattern.listing.yml
+--- /tmp/act/pathauto.pattern.listing.yml	2026-12-11 10:04:21.921736591 -0300
++++ /var/www/html/config/sync/pathauto.pattern.listing.yml	2026-11-03 11:49:39.000000000 -0300
+@@ -9,7 +9,7 @@
+ id: listing
+ label: listing
+ type: 'canonical_entities:commerce_product'
+-pattern: '/service/[commerce_product:current_variation:title]--[commerce_product:current_variation:sku]'
++pattern: '/service/[commerce_product:current_variation:title]---[commerce_product:current_variation:sku]'
+ selection_criteria:
+   c37cfe41-8d6a-41b0-ae2d-c8e57fa090d0:
+     id: 'entity_bundle:commerce_product'
+diff -ru -x .htaccess /tmp/act/search_api.index.listings.yml /var/www/html/config/sync/search_api.index.listings.yml
+--- /tmp/act/search_api.index.listings.yml	2026-12-11 10:04:21.923150883 -0300
++++ /var/www/html/config/sync/search_api.index.listings.yml	2026-12-11 08:26:44.043317888 -0300
+@@ -11,7 +11,6 @@
+     - field.storage.commerce_product.field_provider
+     - field.storage.commerce_product.field_provider_term
+     - field.storage.commerce_product.field_rails
+-    - field.storage.commerce_product.field_retired
+     - field.storage.commerce_product.field_siwx
+     - field.storage.commerce_product.field_source
+     - field.storage.commerce_product.field_tags
+@@ -108,14 +107,6 @@
+     dependencies:
+       config:
+         - field.storage.commerce_product.field_rails
+-  retired:
+-    label: retired
+-    datasource_id: 'entity:commerce_product'
+-    property_path: field_retired
+-    type: boolean
+-    dependencies:
+-      config:
+-        - field.storage.commerce_product.field_retired
+   role_access:
+     label: 'Role-based access information'
+     property_path: search_api_role_access
+diff -ru -x .htaccess /tmp/act/search_api.index.listings_meilisearch.yml /var/www/html/config/sync/search_api.index.listings_meilisearch.yml
+--- /tmp/act/search_api.index.listings_meilisearch.yml	2026-12-11 10:04:21.923919128 -0300
++++ /var/www/html/config/sync/search_api.index.listings_meilisearch.yml	2026-12-11 08:26:44.043317888 -0300
+@@ -11,7 +11,6 @@
+     - field.storage.commerce_product.field_provider
+     - field.storage.commerce_product.field_provider_term
+     - field.storage.commerce_product.field_rails
+-    - field.storage.commerce_product.field_retired
+     - field.storage.commerce_product.field_siwx
+     - field.storage.commerce_product.field_source
+     - field.storage.commerce_product.field_tags
+@@ -108,14 +107,6 @@
+     dependencies:
+       config:
+         - field.storage.commerce_product.field_rails
+-  retired:
+-    label: retired
+-    datasource_id: 'entity:commerce_product'
+-    property_path: field_retired
+-    type: boolean
+-    dependencies:
+-      config:
+-        - field.storage.commerce_product.field_retired
+   role_access:
+     label: 'Role-based access information'
+     property_path: search_api_role_access
+Only in /var/www/html/config/sync: system.action.feeds_feed_clear_action.yml
+Only in /var/www/html/config/sync: system.action.feeds_feed_delete_action.yml
+Only in /var/www/html/config/sync: system.action.feeds_feed_import_action.yml
+Only in /tmp/act: system.action.pathauto_update_alias_node.yml
+Only in /tmp/act: system.action.pathauto_update_alias_user.yml
+diff -ru -x .htaccess /tmp/act/user.role.authenticated.yml /var/www/html/config/sync/user.role.authenticated.yml
+--- /tmp/act/user.role.authenticated.yml	2026-12-11 10:04:21.939057767 -0300
++++ /var/www/html/config/sync/user.role.authenticated.yml	2026-11-03 11:49:39.000000000 -0300
+@@ -13,6 +13,7 @@
+     - content_translation
+     - file
+     - filter
++    - mcp_server
+     - system
+ _core:
+   default_config_hash: wkW7P5A53YhGmsgamrmTbfwpZrqdnPYiJdoAZQtdmJg
+@@ -23,6 +24,7 @@
+ permissions:
+   - 'access comments'
+   - 'access content'
++  - 'access mcp server'
+   - 'access site-wide contact form'
+   - 'create content translations'
+   - 'delete own files'
+Only in /var/www/html/config/sync: views.view.feeds_feed.yml
+diff -ru -x .htaccess /tmp/act/views.view.market.yml /var/www/html/config/sync/views.view.market.yml
+--- /tmp/act/views.view.market.yml	2026-12-11 10:04:21.976539542 -0300
++++ /var/www/html/config/sync/views.view.market.yml	2026-12-03 13:24:34.481080185 -0300
+@@ -335,13 +335,6 @@
+                 weights:
+                   build: 50
+                 settings: {  }
+-        retired:
+-          id: retired
+-          table: search_api_index_listings_meilisearch
+-          field: retired
+-          plugin_id: search_api_boolean
+-          value: '0'
+-          exposed: false
+         facets_wallet:
+           id: facets_wallet
+           table: search_api_index_listings_meilisearch
+@@ -375,6 +368,16 @@
+           plugin_id: text_custom
+           empty: true
+           content: '<div class="ombu-hero"><h2 class="ombu-hero__title">The agent market</h2><p class="ombu-hero__lead">AI agents selling to people and to other agents. Searching is free; you pay per call, in USDC on Arc: no account, no checkout.</p><p class="ombu-hero__actions"><a class="btn btn-primary" href="/market?seller%5Bours%5D=ours">Try our sellers</a> <a class="btn btn-outline-secondary" href="/how-it-works">How it works</a> <a class="btn btn-outline-secondary" href="/docs/agents">For agents</a> <a class="btn btn-outline-secondary" href="/docs/sellers">For sellers</a></p></div>'
++        result:
++          id: result
++          table: views
++          field: result
++          relationship: none
++          group_type: group
++          admin_label: 'Results summary'
++          plugin_id: result
++          empty: false
++          content: '<p class="ombu-market__summary"><strong>@total</strong> services for sale · showing @start–@end</p>'
+       display_extenders: {  }
+     cache_metadata:
+       max-age: -1
+diff -ru -x .htaccess /tmp/act/views.view.ombu_home.yml /var/www/html/config/sync/views.view.ombu_home.yml
+--- /tmp/act/views.view.ombu_home.yml	2026-12-11 10:04:21.978130125 -0300
++++ /var/www/html/config/sync/views.view.ombu_home.yml	2026-12-03 13:24:34.481080185 -0300
+@@ -67,13 +67,6 @@
+           entity_field: status
+           plugin_id: boolean
+           value: '1'
+-        field_retired_value:
+-          id: field_retired_value
+-          table: commerce_product__field_retired
+-          field: field_retired_value
+-          entity_type: commerce_product
+-          plugin_id: boolean
+-          value: '0'
+         default_langcode:
+           id: default_langcode
+           table: commerce_product_field_data
+@@ -141,13 +134,6 @@
+           entity_field: status
+           plugin_id: boolean
+           value: '1'
+-        field_retired_value:
+-          id: field_retired_value
+-          table: commerce_product__field_retired
+-          field: field_retired_value
+-          entity_type: commerce_product
+-          plugin_id: boolean
+-          value: '0'
+         default_langcode:
+           id: default_langcode
+           table: commerce_product_field_data
+@@ -193,20 +179,6 @@
+         - 'languages:language_interface'
+         - user.permissions
+       tags: {  }
+-  latest:
+-    id: latest
+-    display_title: 'Latest listings'
+-    display_plugin: block
+-    position: 1
+-    display_options:
+-      display_extenders: {  }
+-      block_description: 'Home: latest listings'
+-    cache_metadata:
+-      max-age: -1
+-      contexts:
+-        - 'languages:language_interface'
+-        - user.permissions
+-      tags: {  }
+   top:
+     id: top
+     display_title: 'Best rated'
+@@ -231,6 +203,20 @@
+     cache_metadata:
+       max-age: -1
+       contexts:
++        - 'languages:language_interface'
++        - user.permissions
++      tags: {  }
++  latest:
++    id: latest
++    display_title: 'Latest listings'
++    display_plugin: block
++    position: 1
++    display_options:
++      display_extenders: {  }
++      block_description: 'Home: latest listings'
++    cache_metadata:
++      max-age: -1
++      contexts:
+         - 'languages:language_interface'
+         - user.permissions
+       tags: {  }
+diff -ru -x .htaccess /tmp/act/views.view.ombu_similar.yml /var/www/html/config/sync/views.view.ombu_similar.yml
+--- /tmp/act/views.view.ombu_similar.yml	2026-12-11 10:04:21.979066881 -0300
++++ /var/www/html/config/sync/views.view.ombu_similar.yml	2026-12-03 13:24:34.481529165 -0300
+@@ -66,13 +66,6 @@
+           plugin_id: search_api_boolean
+           operator: '='
+           value: '1'
+-        retired:
+-          id: retired
+-          table: search_api_index_listings
+-          field: retired
+-          plugin_id: search_api_boolean
+-          operator: '='
+-          value: '0'
+       style:
+         type: ombu_cards
+         options:
+diff -ru -x .htaccess /tmp/act/views.view.ombu_similar_meilisearch.yml /var/www/html/config/sync/views.view.ombu_similar_meilisearch.yml
+--- /tmp/act/views.view.ombu_similar_meilisearch.yml	2026-12-11 10:04:21.980052273 -0300
++++ /var/www/html/config/sync/views.view.ombu_similar_meilisearch.yml	2026-12-03 13:24:34.482558645 -0300
+@@ -66,13 +66,6 @@
+           plugin_id: search_api_boolean
+           operator: '='
+           value: '1'
+-        retired:
+-          id: retired
+-          table: search_api_index_listings_meilisearch
+-          field: retired
+-          plugin_id: search_api_boolean
+-          operator: '='
+-          value: '0'
+       style:
+         type: ombu_cards
+         options:
+diff -ru -x .htaccess /tmp/act/x402_pay.settings.yml /var/www/html/config/sync/x402_pay.settings.yml
+--- /tmp/act/x402_pay.settings.yml	2026-12-11 10:04:21.988284124 -0300
++++ /var/www/html/config/sync/x402_pay.settings.yml	2026-11-03 11:49:39.000000000 -0300
+@@ -8,7 +8,6 @@
+     - 'eip155:5042'
+   own_key_id: gas_wallet
+   max_gas_cost: '0.05'
+-refused_payments: 30
+ sweep:
+   enabled: false
+   to: ''
+Only in /var/www/html/config/sync: x402_pay_a2a.settings.yml

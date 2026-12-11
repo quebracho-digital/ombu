@@ -5,7 +5,7 @@ dependencies: {  }
 id: minisforum.unsloth_qwen3_6_35b_a3b_gguf_ud_q4_k_xl
 label: 'minisforum / unsloth/Qwen3.6-35B-A3B-GGUF:UD-Q4_K_XL'
 server_id: minisforum
-raw_model_id: 'unsloth/Qwen3.6-35B-A3B-GGUF:UD-Q4_K_XL'
+raw_model_id: 'unsloth/Qwen3.6-35B-A3B-GGUF:Q4_K_XL'
 detected_operation_types:
   - chat
 operation_types: {  }

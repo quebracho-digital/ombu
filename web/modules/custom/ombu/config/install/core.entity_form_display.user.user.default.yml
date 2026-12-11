@@ -1,0 +1,42 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - user
+id: user.default
+label: Default
+targetEntityType: user
+bundle: user
+mode: default
+content:
+  account:
+    type: details
+    weight: -10
+    region: content
+    settings:
+      group: account
+      show_label: false
+    third_party_settings: {}
+  language:
+    type: language_select
+    weight: 0
+    region: content
+    settings: {}
+    third_party_settings: {}
+  timezone:
+    type: timezone_default
+    weight: 6
+    region: content
+    settings: {}
+    third_party_settings: {}
+  roles:
+    type: entity_reference_autocomplete
+    weight: 10
+    region: content
+    settings:
+      match_operator: CONTAINS
+      match_limit: 10
+      size: 60
+      placeholder: ''
+    third_party_settings: {}
+hidden: []

@@ -256,3 +256,103 @@ Under "## Answer F (jcode)":
 1. The gap list Task F asks for (file:line, guesses marked (?)).
 2. A design for a "Claim this listing" button on an imported listing's page: who sees it (anyone signed in? only when no account owns a wallet the listing pays?), what it does (link the paying wallet through wallet_auth's signature, then the listing shows in My listings), and which existing code each step reuses, with file:line. No code yet.
 Do not edit any other file or commit.
+
+## Answer F (jcode)
+
+### 1. Gap List — Journey Steps (file:line, guesses marked (?))
+
+| Journey Step | What Exists Today | Missing / Gap |
+|--------------|-------------------|---------------|
+| **Sign in with wallet** | `wallet_auth` POST `/wallet/login` (WalletController.php:75–97) verifies SIWE/Solana signature, looks up or creates account via `register()` (WalletController.php:172–191), links wallet in `wallet_auth_wallet` table, logs in via `user_login_finalize()`. | Works. New wallet → new account if `register = visitors` (WalletController.php:174–176). If `register = admins_only` → fails (line 175). | 
+| **Sign up with email** | Drupal core registration (`user.register` form). Email verification via `user.verify_email` if enabled. | Works. No auto `seller` role (correct per review). | 
+| **Link wallet to existing account** | `wallet_auth` POST `/wallet/link` (WalletController.php:102–120) verifies signature, adds wallet to `wallet_auth_wallet` table for current user. CSRF protected (line 28). | Works. Prevents linking wallet already held by another account (line 112–113). | 
+| **List own endpoint (SellForm)** | `/market/sell` → `SellForm` (SellForm.php). `validateForm()` (line 91–113) probes endpoint, extracts `payTo` addresses, checks if user holds one in `wallet_auth_wallet` (line 104–111). `submitForm()` (line 118–149) calls `CircleCatalogImporter::upsert()` with source `third_party` (line 133). Creates listing **unpublished**, `field_source = third_party`. Staff must approve (publish). | Works. **Gap**: No explicit "Claim" entry point for imported listings that already exist (see below). | 
+| **Staff approve seller** | **No code**. Permissions exist: `stop and resume ombu`, `view ombu dashboard`, `manage ombu screening`, `accept ombu wallet changes` (ombu.permissions.yml). No `seller` role grant flow, no admin UI to approve a user as seller. | **Missing**: Staff action to grant `seller` role after onboarding. No UI, no hook. | 
+| **Staff approve listing** | **No code**. Listing created as unpublished (SellForm.php:133, `third_party` source). No moderation queue, no admin view of pending listings, no publish action. | **Missing**: Moderation queue (view or dashboard), publish workflow. | 
+| **See & edit own listings (including imported)** | `my_listings` view (config/sync/views.view.my_listings.yml): path `/my-listings`, shows listings where `wallet_auth_wallet` address matches listing payees (argument plugin `ombu_seller_listings` at line 126). Operations: edit, translate (line 82–88). `SellerHooks::access()` (SellerHooks.php:39–46) allows `update` if `ReviewVerifier::sells($listing, $uid)` (line 44). `ReviewVerifier::sells()` (ReviewVerifier.php:244–250) returns true if any listing payee matches user's wallets (`wallets()` line 248, `payees()` line 248). `ReviewVerifier::listingsOf()` (line 256–297) finds all listings paying to user's wallets (imported + ours). | Works for **imported listings that already pay to a wallet the user holds**. **Gap**: User has no way to discover or initiate claim for imported listing that pays to a wallet they *don't yet hold* (see claim button design below). | 
+| **See own sales** | `ombu_sales` view (config/sync/views.view.ombu_sales.yml): public page `/market/sales` (line 265), block per listing (line 168–248). No per-seller filter on public page. | **Missing**: Per-seller sales tab in `/my-listings` (new display on `my_listings` view filtering `ombu_sales` by seller). | 
+
+---
+
+### 2. Claim Button Design — "Claim this listing" for Imported Listings
+
+**Problem**: An imported listing (Circle/Bazaar/PayAI) pays to a wallet the seller controls, but the seller hasn't linked that wallet to their Ombú account yet. The listing exists, `field_source` = `circle`/`bazaar`/`payai`, `field_accepts` contains the payTo wallet(s). The seller visits the listing page and sees no way to claim it.
+
+**Solution**: A "Claim this listing" button on the listing page, visible when:
+- User is signed in
+- Listing `field_source` != `ours` (imported)
+- No account currently "sells" it (i.e., `ReviewVerifier::sellerOf($listing)` returns NULL or different uid)
+- The listing's payees include at least one wallet the user **could** link (EVM or Solana address)
+
+**Flow** (reuses existing code):
+
+1. **Button** on listing page → POST `/market/listing/{id}/claim` (new route)
+2. **Controller** `ClaimListingController::claim()`:
+   - Load listing, verify imported (`field_source != 'ours'`)
+   - Get listing payees: `ReviewVerifier::payees($listing)` → array of `[network => [[asset, payTo], ...]]` (ReviewVerifier.php:430–457)
+   - Filter to networks wallet_auth supports (EVM: `eip155:*`, Solana: `solana:*`) → get payTo addresses
+   - For each payTo:
+     - If user already has it linked (`wallet_auth_wallet` table) → already sells, redirect to `/my-listings`
+     - Else: **initiate wallet_auth link flow** for that specific address
+3. **wallet_auth link flow** (reuses existing):
+   - Frontend calls `/wallet/nonce` → `/wallet/link` with SIWE/Solana message signed by that address
+   - `WalletController::link()` (WalletController.php:102–120) verifies signature, inserts into `wallet_auth_wallet` for current user
+4. **After link**: `ReviewVerifier::sells($listing, $uid)` now returns TRUE → listing appears in `/my-listings`
+5. **Redirect** to `/my-listings` with success message
+
+**Who sees the button**:
+- Any signed-in user where `!ReviewVerifier::sells($listing, $uid)`
+- AND `ReviewVerifier::sellerOf($listing)` is NULL or != $uid (no one else owns it)
+- AND listing is imported (`field_source != 'ours'`)
+- AND at least one payTo network is supported by wallet_auth (EVM/Solana)
+
+**Reused code (file:line)**:
+- `ReviewVerifier::payees()` (ReviewVerifier.php:430–457) — get payTo addresses
+- `ReviewVerifier::sells()` (ReviewVerifier.php:244–250) — check ownership
+- `ReviewVerifier::sellerOf()` (ReviewVerifier.php:305–313) — check if claimed
+- `WalletController::link()` (WalletController.php:102–120) — link wallet via signature
+- `wallet_auth` frontend nonce/link flow (wallet_auth.routing.yml:21–28)
+- `SellForm` validation logic (SellForm.php:104–111) — same payTo ↔ wallet match
+
+**New code needed** (only):
+- Route: `ombu.claim_listing` → `/market/listing/{commerce_product}/claim` (POST)
+- Controller: `ClaimListingController::claim()` — orchestrates payees → wallet_auth link → redirect
+- Template alter: add button to listing page when conditions met
+- JS: call `/wallet/nonce` → sign → `/wallet/link` for the specific payTo address
+
+**No new permissions, no schema changes, no database changes** — all data and logic already exist.
+
+---
+
+### Summary of Missing Pieces (for build order)
+
+1. **Seller role grant** (staff action) — new permission `grant seller role`, admin UI or drush command
+2. **Listing moderation queue** — view of unpublished listings, publish action
+3. **Claim button** — route, controller, template, JS (as designed above)
+4. **Per-seller sales tab** — new display on `my_listings` view filtering `ombu_sales`
+5. **Email registration + onboarding** — `/register` route, onboarding form (address, pricing, profile), staff approval → seller role
+
+All other pieces (wallet linking, ownership detection, listing edit access, sales data) **already exist** and just need wiring.
+
+## Result of F (Claude Code)
+Good answer; the references I checked exist (ReviewVerifier::sells/sellerOf/payees, WalletController::nonce/link). One simplification: claiming IS linking the paying wallet, so no new route or controller. The button runs wallet_auth's existing nonce → sign → POST /wallet/link, then goes to /my-listings.
+
+## Task G: the "Claim this listing" button (ships Sunday)
+
+Files you may touch (new or edited):
+- web/modules/custom/ombu/src/ClaimCheck.php (new service: `canClaim(ProductInterface $listing, AccountInterface $account): bool`)
+- web/modules/custom/ombu/ombu.services.yml (register it)
+- the hook that builds the listing page (find where the listing's full view is altered in src/Hook/ListingHooks.php) to add the button when canClaim() is TRUE
+- web/modules/custom/ombu/js/claim.js (new) and ombu.libraries.yml
+- web/modules/custom/ombu/translations/es.po and pt-br.po (the button's strings)
+- web/modules/custom/ombu/tests/src/Kernel/ClaimCheckTest.php or tests/src/Unit/ClaimCheckTest.php (new)
+
+Do:
+1. canClaim() is TRUE only when: the account is signed in; the listing is published and imported (field_source is not 'ours'); ReviewVerifier::sellerOf($listing) is NULL; at least one payee from ReviewVerifier::payees() is on eip155:* or solana:*.
+2. The button: "Claim this listing", with one line under it: "Sign with the wallet this listing pays to, and manage it from My listings." It loads claim.js, which reuses wallet_auth's own JS for nonce and signing (read web/modules/contrib/wallet_auth/js first and call what it exposes; do not reimplement signing), posts to /wallet/link, and on success goes to /my-listings. On failure it shows the error from the response.
+3. Cache: the button depends on the user and on the listing; add the right cache contexts/tags (user, the listing's tag) so one user's button is never served to another.
+4. Test canClaim() for each condition (one TRUE case, one FALSE case per condition).
+5. Use only APIs you find in web/core, web/modules/contrib or this module. No #[TestCase]: data sets are #[TestWith([...])].
+
+Do not: touch wallet_auth, x402_pay, config/sync or other files; say anything passes.
+Done: one commit, message via `git commit -F <file>`; one line under "## Done by jcode".

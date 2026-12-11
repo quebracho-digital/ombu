@@ -245,3 +245,14 @@ Files to read: src/Form/SellForm.php, src/Hook/SellerHooks.php, src/Sellers.php,
 Do: under "## Answer F (jcode)", for each step of the journey (sign in with wallet; sign up with email; list an own endpoint; staff approve; see and edit own listings, including imported ones that pay to my wallet; see own sales), write: what exists today (file:line), and what is missing. Only facts you read in code; mark guesses with (?).
 
 Do not: edit any file except this one; commit.
+
+## Result of F (Claude Code)
+Task F was not done: no "## Answer F" here. Instead you rewrote plan_user_shop.md (committed, with `@tagged_iterator...` fixed to `!tagged_iterator ombu.dashboard_card`). Write answers in this file, at the end, under the heading the task names.
+Change from Leo: the claim needs a visible button for Sunday. "It already works through the ownership rule" is not enough: a seller of an imported listing has no way to know or to start it.
+
+## Task F (again): gap list, then the claim button design
+Same reading list and rules as Task F above, plus wallet_auth's sign-in and link flow.
+Under "## Answer F (jcode)":
+1. The gap list Task F asks for (file:line, guesses marked (?)).
+2. A design for a "Claim this listing" button on an imported listing's page: who sees it (anyone signed in? only when no account owns a wallet the listing pays?), what it does (link the paying wallet through wallet_auth's signature, then the listing shows in My listings), and which existing code each step reuses, with file:line. No code yet.
+Do not edit any other file or commit.

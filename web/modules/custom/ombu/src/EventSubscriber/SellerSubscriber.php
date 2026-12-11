@@ -90,7 +90,9 @@ final class SellerSubscriber implements EventSubscriberInterface {
     $event->setMimeType('application/json');
     if (in_array($service, self::SLOW, TRUE)) {
       $event->setTimeout(600);
-      $event->settleFirst();
+      if ($this->sellers->ready($service, $event->request)) {
+        $event->settleFirst();
+      }
     }
   }
 

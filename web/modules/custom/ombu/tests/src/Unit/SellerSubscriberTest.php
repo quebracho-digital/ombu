@@ -35,6 +35,7 @@ final class SellerSubscriberTest extends TestCase {
     $sellers = $this->prophesize(Sellers::class);
     // address() returns a valid EVM address
     $sellers->address(Argument::any())->willReturn('0x1234567890123456789012345678901234567890');
+    $sellers->ready(Argument::any(), Argument::any())->willReturn(TRUE);
     // seller() returns null for these tests (cold wallet path)
     $sellers->seller(Argument::any())->willReturn(NULL);
     $this->subscriber = new SellerSubscriber($sellers->reveal());

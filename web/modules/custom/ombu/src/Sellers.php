@@ -109,6 +109,25 @@ class Sellers {
   /**
    * Runs a paid seller and returns what it answers.
    */
+  /**
+   * Whether a model-backed service would run on this request: its model or
+   * API is set up and the input has what it needs. Only then does the payment
+   * settle before the delivery (SellerSubscriber): a buyer is never charged
+   * for a 400 or a 503.
+   */
+  public function ready(string $service, Request $request): bool {
+    $input = json_decode($request->getContent(), TRUE);
+    $input = is_array($input) ? $input : [];
+    $has = fn(string ...$keys) => (bool) array_filter($keys, fn($k) => is_string($input[$k] ?? NULL) && trim($input[$k]) !== '');
+    $api = Settings::get('ombu_factcheck_api') && $this->http;
+    return match ($service) {
+      'terms' => $has('text') && $this->terms?->isConfigured() || $has('url') && $this->terms?->isConfigured() && $this->fetcher,
+      'factcheck' => $has('text', 'claim') && ($api || $this->factChecker?->isConfigured()),
+      'aitext', 'plagiarism' => $has('text') && $api,
+      default => FALSE,
+    };
+  }
+
   public function deliver(string $service, ProductInterface $listing, Request $request): Response {
     $input = json_decode($request->getContent(), TRUE);
     $input = is_array($input) ? $input : [];

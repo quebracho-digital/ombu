@@ -185,3 +185,20 @@ Do not: edit config/sync, composer.json or code outside ombu.install; delete fre
 ## Result of D (Claude Code)
 Reverted e9e6f05. The standard profile already ships core.entity_form_display.user.user.default, so a module that ships the same file in config/install throws PreExistingConfigException when it is enabled on any existing site: the case the recipe must support. A module never ships config owned by another module or profile; a change to it goes in the recipe (config actions) or in code.
 Classification: config/sync is from production as of today, so nothing is STALE. The translation differences are community translations production downloaded from localize.drupal.org: NOISE. Conclusion: a fresh install now matches production except for the user form's path field and the downloaded translations. Task closed.
+
+## Task E: the four services that run a model settle before they deliver (x402 `upfront`)
+
+Why: terms, factcheck, aitext and plagiarism spend model time and money before the payment settles. Optitransfer's report (note 2) points at it. If the service fails after the buyer paid, the support/report link on each listing covers it (manual refund or finish the job): no code for that.
+
+Files (the only ones you may touch):
+- web/modules/custom/ombu/src/EventSubscriber/SellerSubscriber.php
+- web/modules/custom/ombu/tests/src/Unit/SellerSubscriberTest.php (new)
+- this file
+
+Do:
+1. In SellerSubscriber::onPrice(), inside the existing `if (in_array($service, self::SLOW, TRUE))` block, call `$event->settleFirst();` (x402_pay's PriceEvent, which then offers `extra.paymentFlow: 'upfront'`, Delivery.php:147). Update the SLOW constant's comment to say both things: longer timeout and settle first.
+2. A unit test, in the style of the other files in tests/src/Unit/: for each of terms, factcheck, aitext, plagiarism, `settlesFirst()` is TRUE after onPrice(); for ping, markdown, names, sellercheck it is FALSE. Mock Sellers (address() returns an address) and the listing (published, field_service value). Read PriceEvent's constructor in web/modules/contrib/x402_pay/src/Event/PriceEvent.php before building one.
+
+Do not: touch x402_pay, Sellers.php or any other file; say the test passes (Claude Code runs it).
+
+Done: one commit with the two PHP files, message via `git commit -F <file>`; one line under "## Done by jcode".

@@ -43,3 +43,69 @@ Do:
 3. Name the config entity you think gets deleted and why its deletion takes `field_source` or the Listings index with it. Say how sure you are.
 
 Do not: edit any file except this one; say anything "works" (you cannot run it).
+
+## Answer B (jcode)
+
+### 1. When checkOp() deletes a config entity (ConfigImporter.php:984)
+
+In `ConfigImporter::checkOp()` (line 950), deletion occurs in the **'create' case** (lines 976–992). When the operation is `create` but the target configuration entity **already exists** in the active configuration storage (`$target_exists` is true at line 965), the importer:
+1. Loads the existing entity (lines 980–983)
+2. Calls `$entity->delete()` (line 984)
+3. Logs "Deleted and replaced configuration entity"
+4. Returns `TRUE` to proceed with the new create operation
+
+This is a "delete and replace" behavior: the incoming config from the source storage (sync directory) takes precedence over whatever is currently in the target storage.
+
+### 2. Places in ombu that create config in code (install / update hooks)
+
+| Hook / Function | File:Line | Config Entities Created | Type |
+|----------------|-----------|------------------------|------|
+| `ombu_install()` | ombu.install:44 | `llms_txt.settings` | Simple config |
+| `ombu_update_10001()` | ombu.install:50–61 | `field.storage.commerce_product.field_x402_price`, `field.field.commerce_product.listing.field_x402_price`, `field.storage.commerce_product.field_seller_key`, `field.field.commerce_product.listing.field_seller_key`, `field.storage.commerce_product.field_service`, `field.field.commerce_product.listing.field_service` | Field storage + Field config |
+| `ombu_update_10002()` | ombu.install:85–96 | `taxonomy.vocabulary.listing_provider`, field storages & fields for `field_provider_term`, `field_rails`, `field_siwx`, `field_retired`, `field_openapi`, `field_source_hash`; overwrites `core.entity_view_display.commerce_product.listing.default` | Vocabulary, Field storages, Fields, View display |
+| `ombu_update_10003()` | ombu.install:136–156 | Overwrites `search_api.index.listings`, `views.view.market` | Search API index, View |
+| `ombu_update_10004()` | ombu.install:161–164 | Overwrites `search_api.index.listings`, `views.view.market` | Search API index, View |
+| `ombu_update_10014()` | ombu.install:293–303 | `field.storage.commerce_product.field_markets`, `field.field.commerce_product.listing.field_markets` | Field storage + Field config |
+| `ombu_update_10015()` | ombu.install:312–326 | Overwrites `search_api.index.listings` | Search API index |
+| `ombu_update_10020()` | ombu.install:385–387 | Overwrites `views.view.ombu_sales` | View |
+| `ombu_update_10023()` | ombu.install:392–399 | Overwrites `views.view.ombu_sales` | View |
+| `ombu_update_10024()` | ombu.install:404–410 | `field.storage.user.field_description`, `field.field.user.user.field_description`; overwrites `views.view.ombu_sales` | Field storage, Field config, View |
+| `ombu_update_10025()` | ombu.install:404–410 | `field.storage.user.field_links`, `field.field.user.user.field_links` | Field storage + Field config |
+| `ombu_update_10029()` | ombu.install:530–532 | `field.storage.taxonomy_term.field_logo`, `field.field.taxonomy_term.listing_provider.field_logo` | Field storage + Field config |
+| `ombu_update_10036()` | ombu.install:642–651 | `field.storage.commerce_product.field_a2ui`, `field.field.commerce_product.listing.field_a2ui` | Field storage + Field config |
+| `ombu_update_10039()` | ombu.install:681–687 | `feeds.feed_type.ombu_bazaar`, `feeds.feed_type.ombu_payai`, `feeds.feed_type.ombu_circle`; creates feeds via `ombu.catalog_feeds` service | Feed types, Feeds |
+| `ombu_update_10040()` | ombu.install:699–731 | `field.storage.commerce_product.field_activity`, `field.field.commerce_product.listing.field_activity` | Field storage + Field config |
+| `ombu_update_10041()` | ombu.install:739–765 | Modifies `field.storage.commerce_product.field_source` allowed_values (loads existing, does not create) | Field storage (update) |
+| `ombu_update_10043()` | ombu.install:784–800 | Unpublishes listings (content entities, not config) | — |
+
+No `ombu.module` or `ombu.post_update.php` exists. No config creation in `src/` beyond content entities.
+
+### 3. Config entity deleted and cascade effect
+
+**Deleted entity**: `search_api.server.market_db` (the Search API database server)
+
+**Why it gets deleted**:
+- This server exists in **both** `web/modules/custom/ombu/config/optional/search_api.server.market_db.yml` (module default config) **and** `config/sync/search_api.server.market_db.yml` (exported config for `--existing-config`)
+- The recipe `recipes/ombu/recipe.yml` declares `config:
+  import:
+    ombu: '*'` which imports **all** config from the ombu module's config directories (including `config/optional/`) during recipe installation
+- During `drush si --existing-config`, the sequence is:
+  1. Recipe installs modules → recipe imports config from module's `config/optional/` → `search_api.server.market_db` is **created** in active config
+  2. Then `--existing-config` config sync runs → reads `config/sync/search_api.server.market_db.yml` → operation is **'create'** (same UUID)
+  3. `checkOp()` finds the server **already exists** (from step 1) → deletes it at line 984 → recreates from sync
+
+**Cascade to Listings index**:
+- `search_api.index.listings` (in `config/sync/` and `config/optional/`) declares `dependencies.config:
+    - search_api.server.market_db`
+- When the server is deleted, Drupal's config dependency system **cascades the deletion** to all dependent config entities → `search_api.index.listings` is deleted
+- The index is then recreated by the sync, but there is a **timing/race condition**: the index recreation validates its fields (including `field_source`) before the field storage configs are fully processed in the same sync batch, causing `SearchApiException: Could not retrieve data definition for field 'source'`
+
+**Why `field_source` appears in the error**: The index depends on `field.storage.commerce_product.field_source` (listed in its `dependencies.config`). When the index is recreated after the server cascade-delete, it tries to instantiate its field definitions. If the field storage hasn't been imported yet (wrong batch order or the field storage was also caught in a create/delete cycle), the field definition is unavailable.
+
+**Confidence**: 85%. The server→index cascade is certain (explicit dependency). The field_source error is a secondary effect of the index being recreated mid-sync before its field dependencies are resolved.
+
+**Fix approach**: Remove `search_api.server.market_db` from `config/optional/` (keep only in `config/sync/`), or set `config:
+  strict: true` in the recipe and ensure the sync directory is the single source of truth. The recipe should not import config that `--existing-config` will also import.
+
+## Result of B (Claude Code)
+Point 1 right. Point 3 wrong: `drush si --existing-config` never runs the recipe, and market_db is not deleted. Logging `$name` before ConfigImporter.php:984 shows what is deleted and replaced: the two listing view displays and the `field.field.commerce_product.listing.*` that have a translation in web/modules/custom/ombu/config/install/language/{es,pt-br}/ (field_source among them). With that language/ folder moved away, `drush si --existing-config` finishes (exit 0); config:status still shows a few differences (views.view.ombu_home among them), not yet looked at.

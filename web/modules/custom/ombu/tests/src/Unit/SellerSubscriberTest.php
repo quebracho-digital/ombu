@@ -14,6 +14,7 @@ use Drupal\x402_pay\Event\PriceEvent;
 use Drupal\x402_pay\Plugin\Field\FieldType\X402PriceItem;
 use Drupal\x402_pay\Signer;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -47,12 +48,14 @@ final class SellerSubscriberTest extends TestCase {
     $entity = $this->prophesize(ProductInterface::class);
     $entity->isPublished()->willReturn($published);
     $entity->hasField('field_service')->willReturn(TRUE);
-    $entity->get('field_service')->willReturn(['value' => $service]);
-    $entity->get('field_seller_address')->willReturn(['value' => '0x1234567890123456789012345678901234567890']);
+    $entity->get('field_service')->willReturn((object) ['value' => $service]);
+    $entity->get('field_seller_address')->willReturn((object) ['value' => '0x1234567890123456789012345678901234567890']);
     $entity->get('field_seller_key')->willReturn(['value' => 'seller_key']);
-    $entity->get('field_x402_price')->willReturn(
-      $this->prophesize(\Drupal\Core\Field\FieldItemListInterface::class)->reveal()
-    );
+    $definition = $this->prophesize(\Drupal\Core\Field\FieldDefinitionInterface::class);
+    $definition->getSetting('network')->willReturn('eip155:5042002');
+    $price = $this->prophesize(\Drupal\Core\Field\FieldItemListInterface::class);
+    $price->getFieldDefinition()->willReturn($definition->reveal());
+    $entity->get('field_x402_price')->willReturn($price->reveal());
 
     $item = $this->prophesize(X402PriceItem::class);
     $item->getSetting('network')->willReturn('ethereum');
@@ -69,10 +72,10 @@ final class SellerSubscriberTest extends TestCase {
    * @param string $service
    *   The service name.
    */
-  #[TestCase('terms')]
-  #[TestCase('factcheck')]
-  #[TestCase('aitext')]
-  #[TestCase('plagiarism')]
+  #[TestWith(['terms'])]
+  #[TestWith(['factcheck'])]
+  #[TestWith(['aitext'])]
+  #[TestWith(['plagiarism'])]
   public function testSlowServicesSettleFirst(string $service): void {
     $event = $this->createPriceEvent($service);
 
@@ -88,10 +91,10 @@ final class SellerSubscriberTest extends TestCase {
    * @param string $service
    *   The service name.
    */
-  #[TestCase('ping')]
-  #[TestCase('markdown')]
-  #[TestCase('names')]
-  #[TestCase('sellercheck')]
+  #[TestWith(['ping'])]
+  #[TestWith(['markdown'])]
+  #[TestWith(['names'])]
+  #[TestWith(['sellercheck'])]
   public function testFastServicesDoNotSettleFirst(string $service): void {
     $event = $this->createPriceEvent($service);
 

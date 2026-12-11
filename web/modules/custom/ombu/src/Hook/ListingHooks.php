@@ -79,6 +79,8 @@ final class ListingHooks {
     if ($product->bundle() !== 'listing') {
       return;
     }
+    // Ensure the listing library is attached on every listing page.
+    $build['#attached']['library'][] = 'ombu/listing';
     // The title is the page's h1, and each card's h2 on /market, so screen
     // readers can jump between them.
     if (isset($build['title']) && ($tag = ['full' => 'h1', 'teaser' => 'h2'][$view_mode] ?? NULL)) {
@@ -124,31 +126,16 @@ final class ListingHooks {
         '#weight' => 11.8,
       ];
 
-      // Claim button for imported listings.
+      // Claim button for imported listings (lazy builder for proper caching).
       if ($third_party) {
-        $claim_check = \Drupal::service('ombu.claim_check');
-        $account = \Drupal::currentUser();
-        if ($claim_check->canClaim($product, $account)) {
-          $build['claim'] = [
-            '#type' => 'html_tag',
-            '#tag' => 'button',
-            '#value' => $this->t('Claim this listing'),
-            '#attributes' => [
-              'class' => ['btn', 'btn-primary', 'ombu-claim-button'],
-              'data-ombu-claim-listing' => $product->id(),
-            ],
-            '#weight' => 11.9,
-            '#attached' => ['library' => ['ombu/claim']],
-            '#cache' => [
-              'contexts' => ['user'],
-              'tags' => ['commerce_product:' . $product->id()],
-            ],
-          ];
-          $build['claim_note'] = [
-            '#markup' => '<p class="ombu-claim-note"><small>' . $this->t('Sign with the wallet this listing pays to, and manage it from My listings.') . '</small></p>',
-            '#weight' => 11.95,
-          ];
-        }
+        $build['claim'] = [
+          '#lazy_builder' => ['\Drupal\ombu\ClaimCheck::buildClaimButton', [$product->id()]],
+          '#create_placeholder' => TRUE,
+        ];
+        $build['claim_note'] = [
+          '#lazy_builder' => ['\Drupal\ombu\ClaimCheck::buildClaimNote', [$product->id()]],
+          '#create_placeholder' => TRUE,
+        ];
       }
 
       // Its own sales: after the details (schemas, 11), above the legal
@@ -282,7 +269,7 @@ final class ListingHooks {
         'label' => $this->t('Listing'),
         'extra' => [['left_field' => 'entity_type', 'value' => 'commerce_product']],
       ],
-    };
+    ];
     // The home's "Best rated" block sorts by it (ListingRating).
     $data['commerce_product_field_data']['ombu_rating'] = [
       'title' => $this->t('Rating'),

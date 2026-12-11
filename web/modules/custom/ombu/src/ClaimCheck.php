@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace Drupal\ombu;
 
 use Drupal\commerce_product\Entity\ProductInterface;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Render\Element;
 use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\StringTranslation\StringTranslationTrait;
+use Drupal\Core\Url;
 use Drupal\ombu\ReviewVerifier;
 
 /**
@@ -13,7 +17,12 @@ use Drupal\ombu\ReviewVerifier;
  */
 final class ClaimCheck {
 
-  public function __construct(private readonly ReviewVerifier $reviewVerifier) {}
+  use StringTranslationTrait;
+
+  public function __construct(
+    private readonly ReviewVerifier $reviewVerifier,
+    private readonly \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
+  ) {}
 
   /**
    * Checks if the account can claim the listing.
@@ -44,6 +53,73 @@ final class ClaimCheck {
       }
     }
     return FALSE;
+  }
+
+  /**
+   * Lazy builder for the claim button.
+   *
+   * Returns the button render array if the current user can claim the listing,
+   * otherwise returns an empty array. The cache tag 'ombu_claim:LISTING_ID'
+   * ensures the placeholder is invalidated when the listing changes.
+   */
+  public function buildClaimButton(int $listing_id): array {
+    $listing = $this->entityTypeManager->getStorage('commerce_product')->load($listing_id);
+    if (!$listing) {
+      return [];
+    }
+    $account = \Drupal::currentUser();
+    if (!$this->canClaim($listing, $account)) {
+      return [];
+    }
+    // Determine which chain(s) the listing pays to.
+    $payees = $this->reviewVerifier->payees($listing);
+    $chain = 'ethereum';
+    foreach ($payees as $network => $pairs) {
+      if (str_starts_with($network, 'solana:')) {
+        $chain = 'solana';
+        break;
+      }
+    }
+    return [
+      '#type' => 'html_tag',
+      '#tag' => 'button',
+      '#value' => $this->t('Claim this listing'),
+      '#attributes' => [
+        'class' => ['btn', 'btn-primary', 'ombu-claim-button'],
+        'data-ombu-claim-listing' => $listing_id,
+        'data-ombu-claim-chain' => $chain,
+      ],
+      '#weight' => 11.9,
+      '#attached' => [
+        'library' => ['ombu/claim'],
+      ],
+      '#cache' => [
+        'contexts' => ['user'],
+        'tags' => ['ombu_claim:' . $listing_id],
+      ],
+    ];
+  }
+
+  /**
+   * Lazy builder for the claim note.
+   */
+  public function buildClaimNote(int $listing_id): array {
+    $listing = $this->entityTypeManager->getStorage('commerce_product')->load($listing_id);
+    if (!$listing) {
+      return [];
+    }
+    $account = \Drupal::currentUser();
+    if (!$this->canClaim($listing, $account)) {
+      return [];
+    }
+    return [
+      '#markup' => '<p class="ombu-claim-note"><small>' . $this->t('Sign with the wallet this listing pays to, and manage it from My listings.') . '</small></p>',
+      '#weight' => 11.95,
+      '#cache' => [
+        'contexts' => ['user'],
+        'tags' => ['ombu_claim:' . $listing_id],
+      ],
+    ];
   }
 
 }

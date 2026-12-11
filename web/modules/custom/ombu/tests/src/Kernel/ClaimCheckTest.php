@@ -1,0 +1,361 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\Tests\ombu\Kernel;
+
+use Drupal\commerce_product\Entity\Product;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\ombu\ClaimCheck;
+use Drupal\Tests\commerce\Kernel\CommerceKernelTestBase;
+use Drupal\user\Entity\Role;
+use Drupal\user\Entity\User;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
+/**
+ * Tests ClaimCheck::canClaim() and its lazy builders.
+ */
+#[Group('ombu')]
+#[RunTestsInSeparateProcesses]
+final class ClaimCheckTest extends CommerceKernelTestBase {
+
+  /**
+   * {@inheritdoc}
+   */
+  protected static $modules = [
+    'commerce_product', 'commerce_order', 'commerce_cart', 'commerce_number_pattern',
+    'state_machine', 'profile', 'entity_reference_revisions', 'comment', 'taxonomy',
+    'link', 'text', 'filter', 'options', 'key', 'x402_pay', 'ombu', 'file', 'image', 'wallet_auth',
+  ];
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUp(): void {
+    parent::setUp();
+    $this->installEntitySchema('commerce_product');
+    $this->installEntitySchema('commerce_product_variation');
+    $this->installEntitySchema('taxonomy_term');
+    $this->installSchema('wallet_auth', ['wallet_auth_wallet']);
+    $this->installConfig(['commerce_product', 'ombu']);
+    Role::create(['id' => AccountInterface::ANONYMOUS_ROLE, 'label' => 'Anonymous'])
+      ->grantPermission('view commerce_product')
+      ->save();
+  }
+
+  /**
+   * Creates a test listing with given accepts.
+   */
+  private function createListing(array $accepts, string $source = 'circle', bool $published = TRUE): Product {
+    $listing = Product::create([
+      'type' => 'listing',
+      'title' => 'Test Listing',
+      'stores' => [$this->store],
+      'field_source' => $source,
+      'field_accepts' => json_encode($accepts),
+    ]);
+    if (!$published) {
+      $listing->setUnpublished();
+    }
+    $listing->save();
+    return $listing;
+  }
+
+  /**
+   * Creates a user with optional wallet.
+   */
+  private function createUserWithWallet(?string $address = NULL, string $namespace = 'eip155'): User {
+    $user = $this->createUser();
+    if ($address) {
+      \Drupal::database()->insert('wallet_auth_wallet')->fields([
+        'namespace' => $namespace,
+        'address' => $address,
+        'uid' => $user->id(),
+        'created' => time(),
+      ])->execute();
+    }
+    return $user;
+  }
+
+  /**
+   * Tests canClaim returns TRUE when all conditions are met (EVM).
+   */
+  public function testCanClaimTrueEvm(): void {
+    $accepts = [
+      [
+        'scheme' => 'exact',
+        'network' => 'eip155:5042',
+        'asset' => '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+        'payTo' => '0x1234567890123456789012345678901234567890',
+        'amount' => '1000',
+      ],
+    ];
+    $listing = $this->createListing($accepts);
+    $user = $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    $this->setCurrentUser($user);
+
+    $claimCheck = $this->container->get('ombu.claim_check');
+    $this->assertTrue($claimCheck->canClaim($listing, $user));
+  }
+
+  /**
+   * Tests canClaim returns TRUE when all conditions are met (Solana).
+   */
+  public function testCanClaimTrueSolana(): void {
+    $accepts = [
+      [
+        'scheme' => 'exact',
+        'network' => 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp',
+        'asset' => 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v',
+        'payTo' => 'SoLanaAddress123456789',
+        'amount' => '1000',
+      ],
+    ];
+    $listing = $this->createListing($accepts, 'bazaar');
+    $user = $this->createUserWithWallet('SoLanaAddress123456789', 'solana');
+    $this->setCurrentUser($user);
+
+    $claimCheck = $this->container->get('ombu.claim_check');
+    $this->assertTrue($claimCheck->canClaim($listing, $user));
+  }
+
+  /**
+   * Tests canClaim returns FALSE when account is anonymous.
+   */
+  public function testCanClaimFalseAnonymous(): void {
+    $accepts = [
+      [
+        'scheme' => 'exact',
+        'network' => 'eip155:5042',
+        'asset' => '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+        'payTo' => '0x1234567890123456789012345678901234567890',
+        'amount' => '1000',
+      ],
+    ];
+    $listing = $this->createListing($accepts);
+    $anonymous = $this->container->get('current_user');
+
+    $claimCheck = $this->container->get('ombu.claim_check');
+    $this->assertFalse($claimCheck->canClaim($listing, $anonymous));
+  }
+
+  /**
+   * Tests canClaim returns FALSE when listing is unpublished.
+   */
+  public function testCanClaimFalseUnpublished(): void {
+    $accepts = [
+      [
+        'scheme' => 'exact',
+        'network' => 'eip155:5042',
+        'asset' => '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+        'payTo' => '0x1234567890123456789012345678901234567890',
+        'amount' => '1000',
+      ],
+    ];
+    $listing = $this->createListing($accepts, published: FALSE);
+    $user = $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    $this->setCurrentUser($user);
+
+    $claimCheck = $this->container->get('ombu.claim_check');
+    $this->assertFalse($claimCheck->canClaim($listing, $user));
+  }
+
+  /**
+   * Tests canClaim returns FALSE when listing source is 'ours'.
+   */
+  public function testCanClaimFalseOurs(): void {
+    $accepts = [
+      [
+        'scheme' => 'exact',
+        'network' => 'eip155:5042',
+        'asset' => '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+        'payTo' => '0x1234567890123456789012345678901234567890',
+        'amount' => '1000',
+      ],
+    ];
+    $listing = $this->createListing($accepts, source: 'ours');
+    $user = $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    $this->setCurrentUser($user);
+
+    $claimCheck = $this->container->get('ombu.claim_check');
+    $this->assertFalse($claimCheck->canClaim($listing, $user));
+  }
+
+  /**
+   * Tests canClaim returns FALSE when sellerOf returns a uid (already claimed).
+   */
+  public function testCanClaimFalseAlreadyClaimed(): void {
+    $accepts = [
+      [
+        'scheme' => 'exact',
+        'network' => 'eip155:5042',
+        'asset' => '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+        'payTo' => '0x1234567890123456789012345678901234567890',
+        'amount' => '1000',
+      ],
+    ];
+    $listing = $this->createListing($accepts);
+    // Another user already has the wallet linked.
+    $other = $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    $this->setCurrentUser($other);
+    // The current user doesn't have the wallet.
+    $user = $this->createUser();
+
+    $claimCheck = $this->container->get('ombu.claim_check');
+    $this->assertFalse($claimCheck->canClaim($listing, $user));
+  }
+
+  /**
+   * Tests canClaim returns FALSE when no payee is on supported network.
+   */
+  public function testCanClaimFalseUnsupportedNetwork(): void {
+    $accepts = [
+      [
+        'scheme' => 'exact',
+        'network' => 'unsupported:network',
+        'asset' => 'some-asset',
+        'payTo' => 'some-address',
+        'amount' => '1000',
+      ],
+    ];
+    $listing = $this->createListing($accepts);
+    $user = $this->createUser();
+    $this->setCurrentUser($user);
+
+    $claimCheck = $this->container->get('ombu.claim_check');
+    $this->assertFalse($claimCheck->canClaim($listing, $user));
+  }
+
+  /**
+   * Tests canClaim returns FALSE when payees is empty.
+   */
+  public function testCanClaimFalseEmptyPayees(): void {
+    $listing = $this->createListing([], 'circle');
+    $user = $this->createUser();
+    $this->setCurrentUser($user);
+
+    $claimCheck = $this->container->get('ombu.claim_check');
+    $this->assertFalse($claimCheck->canClaim($listing, $user));
+  }
+
+  /**
+   * Tests canClaim returns TRUE when multiple networks, one supported.
+   */
+  public function testCanClaimTrueMixedNetworks(): void {
+    $accepts = [
+      [
+        'scheme' => 'exact',
+        'network' => 'unsupported:network',
+        'asset' => 'some-asset',
+        'payTo' => 'addr1',
+        'amount' => '1000',
+      ],
+      [
+        'scheme' => 'exact',
+        'network' => 'eip155:1',
+        'asset' => '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+        'payTo' => '0x1234567890123456789012345678901234567890',
+        'amount' => '1000',
+      ],
+    ];
+    $listing = $this->createListing($accepts, 'payai');
+    $user = $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    $this->setCurrentUser($user);
+
+    $claimCheck = $this->container->get('ombu.claim_check');
+    $this->assertTrue($claimCheck->canClaim($listing, $user));
+  }
+
+  /**
+   * Tests buildClaimButton returns button when can claim.
+   */
+  public function testBuildClaimButtonReturnsButton(): void {
+    $accepts = [
+      [
+        'scheme' => 'exact',
+        'network' => 'eip155:5042',
+        'asset' => '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+        'payTo' => '0x1234567890123456789012345678901234567890',
+        'amount' => '1000',
+      ],
+    ];
+    $listing = $this->createListing($accepts);
+    $user = $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    $this->setCurrentUser($user);
+
+    $claimCheck = $this->container->get('ombu.claim_check');
+    $button = $claimCheck->buildClaimButton($listing->id());
+
+    $this->assertNotEmpty($button);
+    $this->assertSame('html_tag', $button['#type']);
+    $this->assertSame('button', $button['#tag']);
+    $this->assertSame('Claim this listing', $button['#value']);
+    $this->assertSame(['btn', 'btn-primary', 'ombu-claim-button'], $button['#attributes']['class']);
+    $this->assertSame((string) $listing->id(), $button['#attributes']['data-ombu-claim-listing']);
+    $this->assertSame('ethereum', $button['#attributes']['data-ombu-claim-chain']);
+    $this->assertSame(['ombu/claim'], $button['#attached']['library']);
+    $this->assertSame(['user'], $button['#cache']['contexts']);
+    $this->assertContains('ombu_claim:' . $listing->id(), $button['#cache']['tags']);
+  }
+
+  /**
+   * Tests buildClaimButton returns empty when cannot claim.
+   */
+  public function testBuildClaimButtonReturnsEmptyWhenCannotClaim(): void {
+    $accepts = [
+      [
+        'scheme' => 'exact',
+        'network' => 'eip155:5042',
+        'asset' => '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+        'payTo' => '0x1234567890123456789012345678901234567890',
+        'amount' => '1000',
+      ],
+    ];
+    $listing = $this->createListing($accepts);
+    $user = $this->createUser(); // No wallet linked.
+    $this->setCurrentUser($user);
+
+    $claimCheck = $this->container->get('ombu.claim_check');
+    $button = $claimCheck->buildClaimButton($listing->id());
+
+    $this->assertEmpty($button);
+  }
+
+  /**
+   * Tests buildClaimNote returns note when can claim.
+   */
+  public function testBuildClaimNoteReturnsNote(): void {
+    $accepts = [
+      [
+        'scheme' => 'exact',
+        'network' => 'eip155:5042',
+        'asset' => '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+        'payTo' => '0x1234567890123456789012345678901234567890',
+        'amount' => '1000',
+      ],
+    ];
+    $listing = $this->createListing($accepts);
+    $user = $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    $this->setCurrentUser($user);
+
+    $claimCheck = $this->container->get('ombu.claim_check');
+    $note = $claimCheck->buildClaimNote($listing->id());
+
+    $this->assertNotEmpty($note);
+    $this->assertStringContainsString('Sign with the wallet this listing pays to', $note['#markup']);
+    $this->assertSame(['user'], $note['#cache']['contexts']);
+    $this->assertContains('ombu_claim:' . $listing->id(), $note['#cache']['tags']);
+  }
+
+  /**
+   * Tests buildClaimButton returns empty for non-existent listing.
+   */
+  public function testBuildClaimButtonEmptyForNonExistentListing(): void {
+    $claimCheck = $this->container->get('ombu.claim_check');
+    $button = $claimCheck->buildClaimButton(999999);
+
+    $this->assertEmpty($button);
+  }
+
+}

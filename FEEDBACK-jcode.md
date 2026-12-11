@@ -136,7 +136,7 @@ Good. Both .po files are valid, `drush si --existing-config` finishes in one pas
 
 ## Task D: the differences between a fresh install and config/sync
 
-freshinstall-config.diff (repo root) is `diff -ru <config exported right after a fresh install> config/sync`: 86 differences. Lines `-` = what the fresh install produced, `+` = config/sync. config/sync was last exported from production on 2026-12-07; code changed after that.
+freshinstall-config.diff (repo root) is `diff -ru <config exported right after a fresh install> config/sync`: 25 differences. Lines `-` = what the fresh install produced, `+` = config/sync. config/sync was re-exported today from a copy of production's database, so it matches production: STALE should be rare (production code may be older than this repo).
 
 Files you may touch:
 - web/modules/custom/ombu/config/install/, config/optional/, ombu.install, ombu.info.yml

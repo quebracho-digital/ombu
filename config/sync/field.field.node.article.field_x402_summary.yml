@@ -20,8 +20,12 @@ default_value_callback: ''
 settings:
   enabled: true
   amount: '0.002'
+  currencies:
+    - USD
+  amounts: {  }
   network: 'eip155:5042002'
   key_id: arc_testnet_seller
+  pay_to: ''
   allow_override: false
   view_mode: teaser
   canonical: false

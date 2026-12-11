@@ -27,7 +27,7 @@ settings:
       label: 'Coinbase Bazaar'
     -
       value: payai
-      label: 'PayAI'
+      label: PayAI
   allowed_values_function: ''
 module: options
 locked: false

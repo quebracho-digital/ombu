@@ -20,6 +20,9 @@ default_value_callback: ''
 settings:
   enabled: true
   amount: '0.01'
+  currencies:
+    - USD
+  amounts: {  }
   network: 'eip155:5042'
   key_id: ''
   pay_to: ''

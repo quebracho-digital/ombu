@@ -240,8 +240,11 @@ hidden:
   field_a2ui: true
   field_accepts: true
   field_activity: true
+  field_featured: true
+  field_kind: true
   field_openapi: true
   field_output_schema: true
+  field_past_accepts: true
   field_provider: true
   field_seller_address: true
   field_seller_key: true

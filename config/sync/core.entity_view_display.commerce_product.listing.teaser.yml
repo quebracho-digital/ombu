@@ -113,12 +113,15 @@ hidden:
   field_activity: true
   field_docs_url: true
   field_endpoint: true
+  field_featured: true
   field_files: true
   field_http_method: true
   field_input_schema: true
+  field_kind: true
   field_network: true
   field_openapi: true
   field_output_schema: true
+  field_past_accepts: true
   field_pay_to: true
   field_provider_term: true
   field_rails: true

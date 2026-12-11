@@ -179,6 +179,20 @@ display:
         - 'languages:language_interface'
         - user.permissions
       tags: {  }
+  latest:
+    id: latest
+    display_title: 'Latest listings'
+    display_plugin: block
+    position: 1
+    display_options:
+      display_extenders: {  }
+      block_description: 'Home: latest listings'
+    cache_metadata:
+      max-age: -1
+      contexts:
+        - 'languages:language_interface'
+        - user.permissions
+      tags: {  }
   top:
     id: top
     display_title: 'Best rated'
@@ -200,20 +214,6 @@ display:
       use_more: false
       display_extenders: {  }
       block_description: 'Best rated listings'
-    cache_metadata:
-      max-age: -1
-      contexts:
-        - 'languages:language_interface'
-        - user.permissions
-      tags: {  }
-  latest:
-    id: latest
-    display_title: 'Latest listings'
-    display_plugin: block
-    position: 1
-    display_options:
-      display_extenders: {  }
-      block_description: 'Home: latest listings'
     cache_metadata:
       max-age: -1
       contexts:

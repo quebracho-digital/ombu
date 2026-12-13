@@ -34,6 +34,19 @@ final class ListingHooks {
   use StringTranslationTrait;
 
   /**
+   * Our own listings name the network they sell on, not one typed by hand.
+   *
+   * The network facet of /market.json reads field_network: on a testnet
+   * site it must say the testnet the offers are on (Sellers::network()).
+   */
+  #[Hook('commerce_product_presave')]
+  public function ownNetwork(ProductInterface $product): void {
+    if ($product->bundle() === 'listing' && $product->hasField('field_x402_price') && !$product->get('field_x402_price')->isEmpty() && $product->hasField('field_network')) {
+      $product->set('field_network', Sellers::network($product));
+    }
+  }
+
+  /**
    * Re-imports Circle's catalogue every 6 hours.
    */
   #[Hook('cron')]

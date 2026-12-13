@@ -88,6 +88,8 @@ final class SellerSubscriber implements EventSubscriberInterface {
       return;
     }
     $event->setMimeType('application/json');
+    // Our services take their input in the body (x402_pay's discovery).
+    $event->setMethod('POST');
     if (in_array($service, self::SLOW, TRUE)) {
       if ($this->sellers->ready($service, $event->request)) {
         // Settled before the model runs: the signature only has to last

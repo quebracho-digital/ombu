@@ -106,6 +106,17 @@ final class SellerSubscriberTest extends TestCase {
   }
 
   /**
+   * Our services are announced as called with POST.
+   */
+  public function testServicesAreCalledWithPost(): void {
+    $event = $this->createPriceEvent('terms');
+
+    $this->subscriber->onPrice($event);
+
+    $this->assertSame('POST', $event->method());
+  }
+
+  /**
    * Tests that unpublished listings are denied.
    */
   public function testUnpublishedListingIsDenied(): void {

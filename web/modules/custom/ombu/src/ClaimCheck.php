@@ -96,12 +96,14 @@ final class ClaimCheck implements TrustedCallbackInterface {
       '#value' => $this->t('Claim this listing'),
       '#attributes' => [
         'class' => ['btn', 'btn-primary', 'ombu-claim-button'],
-        'data-ombu-claim-listing' => $listing_id,
-        'data-ombu-claim-chain' => $chain,
+        // wallet_auth's button: it signs with the wallet, links it to this
+        // account and reloads the page, where the listing is now yours.
+        'data-wallet-auth' => 'link',
+        'data-wallet-chain' => $chain,
       ],
       '#weight' => 11.9,
       '#attached' => [
-        'library' => ['ombu/claim'],
+        'library' => ['wallet_auth/sign'],
       ],
       '#cache' => [
         'contexts' => ['user'],

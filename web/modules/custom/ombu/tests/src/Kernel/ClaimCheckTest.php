@@ -315,9 +315,16 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
     $this->assertSame('button', $button['#tag']);
     $this->assertSame('Claim this listing', (string) $button['#value']);
     $this->assertSame(['btn', 'btn-primary', 'ombu-claim-button'], $button['#attributes']['class']);
-    $this->assertEquals($listing->id(), $button['#attributes']['data-ombu-claim-listing']);
-    $this->assertSame('ethereum', $button['#attributes']['data-ombu-claim-chain']);
-    $this->assertSame(['ombu/claim'], $button['#attached']['library']);
+    // wallet_auth's own button: its behavior signs, links and reloads.
+    $this->assertSame('link', $button['#attributes']['data-wallet-auth']);
+    $this->assertSame('ethereum', $button['#attributes']['data-wallet-chain']);
+    $this->assertSame(['wallet_auth/sign'], $button['#attached']['library']);
+    // Every library attached exists: a missing one drops the button's script.
+    $discovery = $this->container->get('library.discovery');
+    foreach ($button['#attached']['library'] as $library) {
+      [$extension, $name] = explode('/', $library);
+      $this->assertNotFalse($discovery->getLibraryByName($extension, $name), "Library $library exists.");
+    }
     $this->assertSame(['user'], $button['#cache']['contexts']);
     $this->assertContains('ombu_claim:' . $listing->id(), $button['#cache']['tags']);
   }

@@ -8224,16 +8224,16 @@
         },
         {
             "name": "quebracho/x402",
-            "version": "v0.7.1",
+            "version": "v0.7.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/quebracho-digital/x402.git",
-                "reference": "aa6239b5351145ec722fa293b3e6586773f60a25"
+                "reference": "bc3b56dbc3ab3121c59fdaccd5c27bafe6f95962"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/quebracho-digital/x402/zipball/aa6239b5351145ec722fa293b3e6586773f60a25",
-                "reference": "aa6239b5351145ec722fa293b3e6586773f60a25",
+                "url": "https://api.github.com/repos/quebracho-digital/x402/zipball/bc3b56dbc3ab3121c59fdaccd5c27bafe6f95962",
+                "reference": "bc3b56dbc3ab3121c59fdaccd5c27bafe6f95962",
                 "shasum": ""
             },
             "require": {
@@ -8279,10 +8279,10 @@
             "description": "x402 payments for PHP: EIP-712/EIP-3009 signing, PSR-15 middleware and PSR-18 paying client.",
             "support": {
                 "issues": "https://github.com/quebracho-digital/x402/issues",
-                "source": "https://github.com/quebracho-digital/x402/tree/v0.7.1"
+                "source": "https://github.com/quebracho-digital/x402/tree/v0.7.2"
             },
-            "time": "2026-11-29T13:34:12+00:00",
-            "published-time": "2026-11-29T13:34:17+00:00"
+            "time": "2026-12-13T09:05:24+00:00",
+            "published-time": "2026-12-13T09:08:44+00:00"
         },
         {
             "name": "ralouphie/getallheaders",

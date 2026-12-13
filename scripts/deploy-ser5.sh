@@ -29,6 +29,13 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]; then
 fi
 NEW=$(git rev-parse --short HEAD)
 
+say "1b. Local: composer audit of the lock being deployed"
+# A deploy with an open security advisory stops here (2026-12-13: two
+# deploys went out with nine, because the warning was not read).
+if ! ddev exec composer audit --locked; then
+  echo "composer audit found advisories (or could not run): update first." >&2; exit 1
+fi
+
 say "2. SER5: the checkout is clean, and what will come"
 remote "git fetch -q origin main"
 DIRTY=$(remote "git status --porcelain --untracked-files=no")

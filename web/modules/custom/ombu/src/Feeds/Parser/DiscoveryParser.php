@@ -105,10 +105,23 @@ final class DiscoveryParser extends CatalogParserBase {
   /**
    * Keywords whose value is a schema or a map of schemas: an object in JSON.
    */
-  private const OBJECTS = [
-    'properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas',
-    'items', 'additionalProperties', 'not', 'if', 'then', 'else', 'contains', 'propertyNames',
+  /**
+   * Keywords whose value is a map of names to schemas.
+   */
+  private const MAPS = ['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas'];
+
+  /**
+   * Keywords whose value is one schema.
+   */
+  private const ONE = [
+    'items', 'additionalItems', 'additionalProperties', 'unevaluatedItems', 'unevaluatedProperties',
+    'not', 'if', 'then', 'else', 'contains', 'propertyNames', 'contentSchema',
   ];
+
+  /**
+   * Keywords whose value is a list of schemas.
+   */
+  private const LISTS = ['allOf', 'anyOf', 'oneOf', 'prefixItems'];
 
   /**
    * A bazaar schema worth keeping: an object, at most 64 KB as JSON.
@@ -128,20 +141,41 @@ final class DiscoveryParser extends CatalogParserBase {
   /**
    * A schema decoded as arrays, with its empty objects back as objects.
    *
-   * json_decode(..., TRUE) turns `"properties": {}` into an empty array,
-   * which prints back as `[]`: no longer a valid schema. The keywords that
-   * hold a map of schemas, and those that hold one schema, get `{}` back.
+   * json_decode(..., TRUE) turns `{}` into an empty array, which prints back
+   * as `[]`: no longer a valid schema. Walking the schema's own structure
+   * (maps of schemas, single schemas, lists of schemas, at any depth), every
+   * empty map and every empty schema gets `{}` back. Values that are data,
+   * like const, enum, default or examples, are left as they are.
    */
   public static function objects(array $schema): array {
     foreach ($schema as $key => $value) {
-      if ($value === [] && in_array($key, self::OBJECTS, TRUE)) {
-        $schema[$key] = new \stdClass();
+      if (!is_array($value)) {
+        continue;
       }
-      elseif (is_array($value)) {
-        $schema[$key] = self::objects($value);
+      if (in_array($key, self::MAPS, TRUE)) {
+        $schema[$key] = $value === [] ? new \stdClass() : array_map(self::subschema(...), $value);
+      }
+      elseif (in_array($key, self::ONE, TRUE)) {
+        // `items` may also be a list of schemas (drafts before 2020-12).
+        $schema[$key] = $value !== [] && array_is_list($value)
+          ? array_map(self::subschema(...), $value)
+          : self::subschema($value);
+      }
+      elseif (in_array($key, self::LISTS, TRUE)) {
+        $schema[$key] = array_map(self::subschema(...), $value);
       }
     }
     return $schema;
+  }
+
+  /**
+   * One schema inside another: `{}` when empty, walked when an object.
+   */
+  private static function subschema(mixed $schema): mixed {
+    if ($schema === []) {
+      return new \stdClass();
+    }
+    return is_array($schema) && !array_is_list($schema) ? self::objects($schema) : $schema;
   }
 
   /**

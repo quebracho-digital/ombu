@@ -190,4 +190,13 @@ final class CatalogParserTest extends UnitTestCase {
     $this->assertNull(DiscoveryParser::normalize($entry)['schema'], 'A schema that is not an object is dropped.');
   }
 
+  /**
+   * Empty schemas keep `{}` at any depth; data that is a list stays a list.
+   */
+  public function testEmptySchemasKeepTheirObjectsAtAnyDepth(): void {
+    $json = '{"type":"object","properties":{"data":{},"pick":{"anyOf":[{},{"type":"string"}]},'
+      . '"tags":{"type":"array","items":{}},"fixed":{"const":[]}},"$defs":{},"not":{}}';
+    $this->assertSame($json, json_encode(DiscoveryParser::objects(json_decode($json, TRUE))));
+  }
+
 }

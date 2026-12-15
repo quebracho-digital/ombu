@@ -97,7 +97,9 @@ final class SellerSubscriber implements EventSubscriberInterface {
     // the sale goes on without it.
     $schema = $event->entity->hasField('field_input_schema') ? json_decode((string) $event->entity->get('field_input_schema')->value, TRUE) : NULL;
     if (is_array($schema) && $schema && method_exists($event, 'setInput')) {
-      $event->setInput(DiscoveryParser::objects($schema), isset(Sellers::EXAMPLES[$service]) ? json_decode(Sellers::EXAMPLES[$service], TRUE) : NULL);
+      // The example decoded as objects, so `{}` in it stays `{}`.
+      $example = isset(Sellers::EXAMPLES[$service]) ? json_decode(Sellers::EXAMPLES[$service]) : NULL;
+      $event->setInput(DiscoveryParser::objects($schema), $example);
     }
     if (in_array($service, self::SLOW, TRUE)) {
       if ($this->sellers->ready($service, $event->request)) {

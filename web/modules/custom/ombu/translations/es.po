@@ -269,11 +269,17 @@ msgstr "No combines filtros: cada combinación solo repite servicios a los que y
 msgid "This view is filtered, so it lists no more filters: every filter value, with its count, is in the JSON above. All the listings, with no filter:"
 msgstr "Esta vista está filtrada, así que no lista más filtros: cada valor de filtro, con su cuenta, está en el JSON de arriba. Todos los servicios, sin filtro:"
 
+msgid "Is this your service? <a href=\":login\">Sign in</a> and claim it with the wallet it pays to."
+msgstr "¿Es tu servicio? <a href=\":login\">Inicia sesión</a> y reclámalo con la wallet a la que paga."
+
+msgid "You sell this listing. Manage it from <a href=\":mine\">My listings</a>."
+msgstr "Vendes este listado. Gestiónalo desde <a href=\":mine\">Mis listados</a>."
+
 msgid "Claim this listing"
 msgstr "Reclamar este listado"
 
 msgid "Sign with the wallet this listing pays to, and manage it from My listings."
-msgstr "Firma con la wallet a la que paga este listado y géstionalo desde Mis listados."
+msgstr "Firma con la wallet a la que paga este listado y gestiónalo desde Mis listados."
 
 msgid "Connecting wallet…"
 msgstr "Conectando wallet…"

@@ -40,6 +40,24 @@ class Sellers {
   public const LONG_TERMS = 20000;
 
   /**
+   * An example call of each service, as the JSON body a buyer sends.
+   *
+   * The listing's "try it" form starts from it, and the 402 shows it as the
+   * bazaar extension's example (SellerSubscriber): it must fit the service's
+   * input schema (field_input_schema), or the 402 leaves both out.
+   */
+  public const EXAMPLES = [
+    'ping' => '{}',
+    'markdown' => '{"url": "https://www.arc.io"}',
+    'terms' => '{"url": "https://www.circle.com/legal/privacy-policy"}',
+    'factcheck' => '{"claim": "USDC is issued by Circle."}',
+    'sellercheck' => '{"listing": 1, "budget": 0.05}',
+    'aitext' => '{"text": "In today\'s fast-paced world, it is important to note that innovation plays a pivotal role."}',
+    'plagiarism' => '{"text": "We hold these truths to be self-evident, that all men are created equal, that they are endowed by their Creator with certain unalienable Rights."}',
+    'names' => '{"name": "acme"}',
+  ];
+
+  /**
    * The model a long terms analysis runs on, while it runs (SellerSubscriber).
    */
   public ?string $longModel = NULL;

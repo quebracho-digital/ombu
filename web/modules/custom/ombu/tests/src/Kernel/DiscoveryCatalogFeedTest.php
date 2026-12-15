@@ -241,6 +241,34 @@ final class DiscoveryCatalogFeedTest extends CommerceKernelTestBase {
   }
 
   /**
+   * The schema the bazaar extension publishes is kept with the listing.
+   *
+   * field_input_schema holds the example call (bazaar's info.input); the
+   * JSON Schema it fits goes to field_bazaar_schema. A schema that is not an
+   * object is dropped, not the listing.
+   */
+  public function testTheBazaarSchemaIsKept(): void {
+    $schema = [
+      '$schema' => 'https://json-schema.org/draft/2020-12/schema',
+      'type' => 'object',
+      'properties' => ['input' => ['type' => 'object', 'properties' => ['type' => ['type' => 'string', 'const' => 'http']]]],
+      'required' => ['input'],
+    ];
+    $info = ['input' => ['type' => 'http', 'method' => 'POST', 'bodyType' => 'json', 'body' => ['q' => 'tea']], 'output' => ['type' => 'json']];
+    $this->feed([
+      $this->item('/described', ['extensions' => ['bazaar' => ['info' => $info, 'schema' => $schema]]]),
+      $this->item('/garbled', ['extensions' => ['bazaar' => ['info' => $info, 'schema' => ['not', 'an', 'object']]]]),
+    ], fn() => ['pass', 3]);
+
+    $described = $this->listing('/described');
+    $this->assertSame($schema, json_decode($described->get('field_bazaar_schema')->value, TRUE));
+    $this->assertSame($info['input'], json_decode($described->get('field_input_schema')->value, TRUE));
+    $garbled = $this->listing('/garbled');
+    $this->assertTrue((bool) $garbled->isPublished(), 'A schema that is not an object costs the listing nothing.');
+    $this->assertNull($garbled->get('field_bazaar_schema')->value);
+  }
+
+  /**
    * Tests that a resource without activity on chain is not listed.
    */
   public function testResourceWithoutActivityOnChainIsNotListed(): void {

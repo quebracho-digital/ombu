@@ -678,3 +678,11 @@ Leo opened it for 15 minutes ("credencial factcheck en el .env de producción").
 - The checker's server, its compose file (not in git; backup next to it): port bound to the machine's current LAN address; user `ombu` with role `factcheck_api`, its password generated there and kept in a 0600 file there, for Leo to copy into the password manager.
 - Production: one line, `OMBU_FACTCHECK_API_AUTH`, appended to `deploy/.env` (backup kept on the server), then `docker compose up -d web`. The secret never went through the chat.
 - Checked: `Settings::get('ombu_factcheck_api')` gives the .60 URL and user `ombu`; a claim posted from `ombu-web-1` with that credential answers 200.
+
+## Bazaar in the 402 and in the catalogue (2026-12-15)
+
+Asked by Leo (2026-12-15 10:16): "no puedo creer que no este hecho bazaar, se lo pedi especificamente a claude code en mas de una oportunidad".
+
+- **What a sale announces.** `quebracho/x402` (branch `feat/bazaar-extension`) puts an `extensions` object in the 402 and ships `Bazaar`, which builds `extensions.bazaar` (an example call and the draft 2020-12 JSON Schema it fits). `x402_pay` (branch `feat/bazaar`) builds it from the price event (method, MIME type, `setInput()`/`setOutput()`) for the 402 and for each `/x402/discovery` item. Ombú's `SellerSubscriber` gives each service's `field_input_schema` and its example (`Sellers::EXAMPLES`, the same the "Try it" form starts from; `names` gets one). An example that does not fit its schema publishes the generic shape instead: a discovery rejects an info that breaks its own schema (x402-conformance P9).
+- **What an import keeps.** The Bazaar and PayAI feeds keep `extensions.bazaar.schema` in `field_bazaar_schema` (update 10044, same UUIDs in config/sync); `field_input_schema` and `field_output_schema` of those listings hold the example call, as before. The old importer classes stay as they are (2026-11-22). Circle's catalogue has no bazaar block.
+- **Order.** Each piece works without the next: x402_pay leaves the extensions out with a library that has no `Bazaar`, and Ombú skips `setInput()` on an x402_pay without it. To publish them, a release of `quebracho/x402`, then of `x402_pay`, then Ombú's `composer update`.

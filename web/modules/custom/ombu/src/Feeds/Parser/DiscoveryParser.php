@@ -28,7 +28,8 @@ final class DiscoveryParser extends CatalogParserBase {
    *
    * @return array|null
    *   Keys: key, url, method, accepts, title, description, provider, website,
-   *   tags, input, output, updated and hash.
+   *   tags, input, output, schema (the bazaar extension's JSON Schema, which
+   *   input and output fit), updated and hash.
    */
   public static function normalize(array $item): ?array {
     $url = $item['resource'] ?? NULL;
@@ -92,9 +93,27 @@ final class DiscoveryParser extends CatalogParserBase {
       ))), 0, 10),
       'input' => ($info['input'] ?? $item['inputSchema'] ?? NULL) ?: NULL,
       'output' => ($info['output'] ?? $item['outputSchema'] ?? NULL) ?: NULL,
+      // input and output above are bazaar's example call, not a schema: the
+      // schema they fit comes with them, kept whole (Ombú's own 402 gives
+      // the same pair, x402_pay's Delivery::extensions()).
+      'schema' => self::schema($bazaar['schema'] ?? NULL),
       'updated' => $lastUpdated,
       'hash' => json_encode($stable),
     ];
+  }
+
+  /**
+   * A bazaar schema worth keeping: an object, at most 64 KB as JSON.
+   *
+   * A schema that does not fit is dropped, not the entry: it only describes
+   * the example call, and the listing stands without it.
+   */
+  public static function schema(mixed $schema): ?array {
+    if (!is_array($schema) || !$schema || array_is_list($schema)) {
+      return NULL;
+    }
+    $json = json_encode($schema, JSON_UNESCAPED_SLASHES);
+    return $json !== FALSE && strlen($json) <= 65535 ? $schema : NULL;
   }
 
   /**
@@ -117,6 +136,7 @@ final class DiscoveryParser extends CatalogParserBase {
       'provider' => $this->t('Provider'),
       'website' => $this->t('Provider site'),
       'tags' => $this->t('Tags'),
+      'schema' => $this->t('Bazaar schema'),
       'updated' => $this->t('Last updated'),
     ]);
   }

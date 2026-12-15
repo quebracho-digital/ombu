@@ -798,3 +798,19 @@ function ombu_update_10043(): string {
   }
   return count($ids) . ' retired listings unpublished.';
 }
+
+/**
+ * A listing keeps the bazaar schema its catalogue published.
+ *
+ * field_input_schema and field_output_schema of a Bazaar or PayAI listing
+ * hold the extension's example call; the JSON Schema it fits had nowhere to
+ * go. Listings fill it on their next import. config/sync carries the same
+ * field (same UUIDs), so the config import of the deploy finds it in place.
+ */
+function ombu_update_10044(): string {
+  _ombu_config('install', [
+    'field.storage.commerce_product.field_bazaar_schema',
+    'field.field.commerce_product.listing.field_bazaar_schema',
+  ]);
+  return 'The bazaar schema field is in place; listings fill it on their next import.';
+}

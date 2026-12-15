@@ -90,6 +90,14 @@ final class SellerSubscriber implements EventSubscriberInterface {
     $event->setMimeType('application/json');
     // Our services take their input in the body (x402_pay's discovery).
     $event->setMethod('POST');
+    // What the body is, with an example call: the 402's bazaar extension,
+    // which a facilitator's discovery (CDP's Bazaar) lists the service by.
+    // setInput() came with x402_pay after 1.0.0-rc3: on an older release
+    // the sale goes on without it.
+    $schema = $event->entity->hasField('field_input_schema') ? json_decode((string) $event->entity->get('field_input_schema')->value, TRUE) : NULL;
+    if (is_array($schema) && $schema && method_exists($event, 'setInput')) {
+      $event->setInput($schema, isset(Sellers::EXAMPLES[$service]) ? json_decode(Sellers::EXAMPLES[$service], TRUE) : NULL);
+    }
     if (in_array($service, self::SLOW, TRUE)) {
       if ($this->sellers->ready($service, $event->request)) {
         // Settled before the model runs: the signature only has to last

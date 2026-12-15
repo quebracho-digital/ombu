@@ -317,6 +317,7 @@ final class DiscoveryListingProcessor extends ListingProcessorBase {
       'field_accepts' => json_encode($accepts, JSON_UNESCAPED_SLASHES),
       'field_input_schema' => $r['input'] ? json_encode($r['input'], JSON_UNESCAPED_SLASHES) : NULL,
       'field_output_schema' => $r['output'] ? json_encode($r['output'], JSON_UNESCAPED_SLASHES) : NULL,
+      'field_bazaar_schema' => !empty($r['schema']) ? json_encode($r['schema'], JSON_UNESCAPED_SLASHES) : NULL,
       'field_provider' => mb_substr($r['provider'], 0, 255),
       'field_provider_term' => $this->provider($r['provider'], $r['website']),
       'field_rails' => ['vanilla'],

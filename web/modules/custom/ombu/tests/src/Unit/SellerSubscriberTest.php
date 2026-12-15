@@ -31,6 +31,11 @@ final class SellerSubscriberTest extends TestCase {
 
   private SellerSubscriber $subscriber;
 
+  /**
+   * The input schema of the services that take a text.
+   */
+  private const TEXT = ['type' => 'object', 'required' => ['text'], 'properties' => ['text' => ['type' => 'string']]];
+
   protected function setUp(): void {
     $sellers = $this->prophesize(Sellers::class);
     // address() returns a valid EVM address
@@ -50,6 +55,8 @@ final class SellerSubscriberTest extends TestCase {
     $entity->isPublished()->willReturn($published);
     $entity->hasField('field_service')->willReturn(TRUE);
     $entity->get('field_service')->willReturn((object) ['value' => $service]);
+    $entity->hasField('field_input_schema')->willReturn(TRUE);
+    $entity->get('field_input_schema')->willReturn((object) ['value' => json_encode(self::TEXT)]);
     $entity->get('field_seller_address')->willReturn((object) ['value' => '0x1234567890123456789012345678901234567890']);
     $entity->get('field_seller_key')->willReturn(['value' => 'seller_key']);
     $definition = $this->prophesize(\Drupal\Core\Field\FieldDefinitionInterface::class);
@@ -114,6 +121,30 @@ final class SellerSubscriberTest extends TestCase {
     $this->subscriber->onPrice($event);
 
     $this->assertSame('POST', $event->method());
+  }
+
+  /**
+   * The 402 says what the body is: the listing's schema and the example.
+   */
+  public function testTheInputSchemaAndTheExampleAreAnnounced(): void {
+    if (!method_exists(PriceEvent::class, 'setInput')) {
+      $this->markTestSkipped('This release of x402_pay takes no input schema.');
+    }
+    $event = $this->createPriceEvent('aitext');
+
+    $this->subscriber->onPrice($event);
+
+    $this->assertSame(self::TEXT, $event->input());
+    $this->assertSame(json_decode(Sellers::EXAMPLES['aitext'], TRUE), $event->inputExample());
+  }
+
+  /**
+   * Every service's example is valid JSON: the try-it form and the 402 use it.
+   */
+  public function testEveryExampleIsAJsonObject(): void {
+    foreach (Sellers::EXAMPLES as $service => $json) {
+      $this->assertIsArray(json_decode($json, TRUE, 512, JSON_THROW_ON_ERROR), $service);
+    }
   }
 
   /**

@@ -12,6 +12,7 @@ use Drupal\Core\Lock\LockBackendInterface;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\State\StateInterface;
+use Drupal\ombu\Feeds\Parser\DiscoveryParser;
 use GuzzleHttp\ClientInterface;
 
 /**
@@ -46,7 +47,7 @@ final class DiscoveryCatalogImporter implements CatalogImporterInterface {
   /**
    * Bump to refresh every listing once, when the import learns a new field.
    */
-  private const FORMAT = 1;
+  private const FORMAT = 2;
 
   /**
    * How long a check stands, in seconds: a week.
@@ -500,6 +501,7 @@ final class DiscoveryCatalogImporter implements CatalogImporterInterface {
       'field_network' => array_values(array_unique(array_column($accepts, 'network'))),
       'field_accepts' => json_encode($accepts, JSON_UNESCAPED_SLASHES),
       'field_input_schema' => $r['input'] ? json_encode($r['input'], JSON_UNESCAPED_SLASHES) : NULL,
+      'field_bazaar_schema' => !empty($r['schema']) ? json_encode($r['schema'], JSON_UNESCAPED_SLASHES) : NULL,
       'field_output_schema' => $r['output'] ? json_encode($r['output'], JSON_UNESCAPED_SLASHES) : NULL,
       'field_provider' => mb_substr($r['provider'], 0, 255),
       'field_provider_term' => $this->provider($r['provider'], $r['website']),
@@ -662,6 +664,8 @@ final class DiscoveryCatalogImporter implements CatalogImporterInterface {
       ))), 0, 10),
       'input' => ($info['input'] ?? $item['inputSchema'] ?? NULL) ?: NULL,
       'output' => ($info['output'] ?? $item['outputSchema'] ?? NULL) ?: NULL,
+      // The schema the example call fits, as the Feeds parser keeps it.
+      'schema' => DiscoveryParser::schema($item['extensions']['bazaar']['schema'] ?? NULL),
       'updated' => (string) ($item['lastUpdated'] ?? ''),
       'hash' => json_encode($stable),
     ];

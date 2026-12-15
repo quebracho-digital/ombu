@@ -174,4 +174,20 @@ final class CatalogParserTest extends UnitTestCase {
     $this->assertSame('2500', $normal['exact'][0]['amount']);
   }
 
+  /**
+   * A bazaar schema is kept as an object, its empty maps as objects too.
+   *
+   * The importer and the Feeds parser keep the same one.
+   */
+  public function testTheBazaarSchemaKeepsItsObjects(): void {
+    $entry = self::discoveryEntries()['bazaar'][0];
+    $entry['extensions']['bazaar']['schema'] = json_decode('{"type":"object","properties":{"input":{"type":"object","properties":{}}}}', TRUE);
+    $parsed = DiscoveryParser::normalize($entry);
+    $imported = DiscoveryCatalogImporter::normalize($entry);
+    $this->assertSame('{"type":"object","properties":{"input":{"type":"object","properties":{}}}}', json_encode($parsed['schema']));
+    $this->assertSame(json_encode($parsed['schema']), json_encode($imported['schema']));
+    $entry['extensions']['bazaar']['schema'] = ['a', 'list'];
+    $this->assertNull(DiscoveryParser::normalize($entry)['schema'], 'A schema that is not an object is dropped.');
+  }
+
 }

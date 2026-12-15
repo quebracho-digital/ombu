@@ -103,6 +103,14 @@ final class DiscoveryParser extends CatalogParserBase {
   }
 
   /**
+   * Keywords whose value is a schema or a map of schemas: an object in JSON.
+   */
+  private const OBJECTS = [
+    'properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas',
+    'items', 'additionalProperties', 'not', 'if', 'then', 'else', 'contains', 'propertyNames',
+  ];
+
+  /**
    * A bazaar schema worth keeping: an object, at most 64 KB as JSON.
    *
    * A schema that does not fit is dropped, not the entry: it only describes
@@ -112,8 +120,28 @@ final class DiscoveryParser extends CatalogParserBase {
     if (!is_array($schema) || !$schema || array_is_list($schema)) {
       return NULL;
     }
+    $schema = self::objects($schema);
     $json = json_encode($schema, JSON_UNESCAPED_SLASHES);
     return $json !== FALSE && strlen($json) <= 65535 ? $schema : NULL;
+  }
+
+  /**
+   * A schema decoded as arrays, with its empty objects back as objects.
+   *
+   * json_decode(..., TRUE) turns `"properties": {}` into an empty array,
+   * which prints back as `[]`: no longer a valid schema. The keywords that
+   * hold a map of schemas, and those that hold one schema, get `{}` back.
+   */
+  public static function objects(array $schema): array {
+    foreach ($schema as $key => $value) {
+      if ($value === [] && in_array($key, self::OBJECTS, TRUE)) {
+        $schema[$key] = new \stdClass();
+      }
+      elseif (is_array($value)) {
+        $schema[$key] = self::objects($value);
+      }
+    }
+    return $schema;
   }
 
   /**

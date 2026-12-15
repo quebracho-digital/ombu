@@ -812,5 +812,7 @@ function ombu_update_10044(): string {
     'field.storage.commerce_product.field_bazaar_schema',
     'field.field.commerce_product.listing.field_bazaar_schema',
   ]);
-  return 'The bazaar schema field is in place; listings fill it on their next import.';
+  // The Bazaar and PayAI imports' FORMAT went to 2 with it: each listing they
+  // wrote is checked again once, within each run's budget, and keeps its schema.
+  return 'The bazaar schema field is in place; Bazaar and PayAI listings fill it as the next imports check them again.';
 }

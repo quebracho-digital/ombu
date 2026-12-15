@@ -7,6 +7,7 @@ namespace Drupal\ombu\EventSubscriber;
 use Drupal\commerce_product\Entity\ProductInterface;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Entity\EntityPublishedInterface;
+use Drupal\ombu\Feeds\Parser\DiscoveryParser;
 use Drupal\ombu\Sales;
 use Drupal\ombu\Sellers;
 use Drupal\x402_pay\Event\DeliveryEvent;
@@ -96,7 +97,7 @@ final class SellerSubscriber implements EventSubscriberInterface {
     // the sale goes on without it.
     $schema = $event->entity->hasField('field_input_schema') ? json_decode((string) $event->entity->get('field_input_schema')->value, TRUE) : NULL;
     if (is_array($schema) && $schema && method_exists($event, 'setInput')) {
-      $event->setInput($schema, isset(Sellers::EXAMPLES[$service]) ? json_decode(Sellers::EXAMPLES[$service], TRUE) : NULL);
+      $event->setInput(DiscoveryParser::objects($schema), isset(Sellers::EXAMPLES[$service]) ? json_decode(Sellers::EXAMPLES[$service], TRUE) : NULL);
     }
     if (in_array($service, self::SLOW, TRUE)) {
       if ($this->sellers->ready($service, $event->request)) {

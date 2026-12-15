@@ -58,6 +58,23 @@ class Sellers {
   ];
 
   /**
+   * The input schema of each service, as JSON: the listing's
+   * field_input_schema (scripts/seed-listings.php writes it from here).
+   *
+   * Each example in EXAMPLES fits its schema (SellersTest).
+   */
+  public const SCHEMAS = [
+    'ping' => '{"type":"object","properties":{}}',
+    'terms' => '{"type":"object","properties":{"url":{"type":"string","format":"uri"},"text":{"type":"string"}}}',
+    'factcheck' => '{"type":"object","properties":{"claim":{"type":"string"},"text":{"type":"string"}}}',
+    'aitext' => '{"type":"object","required":["text"],"properties":{"text":{"type":"string"}}}',
+    'plagiarism' => '{"type":"object","required":["text"],"properties":{"text":{"type":"string"}}}',
+    'sellercheck' => '{"type":"object","required":["listing"],"properties":{"listing":{"type":["string","integer"],"description":"A listing\'s id, or the URL of its endpoint"},"budget":{"type":"number","exclusiveMinimum":0,"description":"The most you would pay for one call, in USDC"}}}',
+    'markdown' => '{"type":"object","required":["url"],"properties":{"url":{"type":"string","format":"uri"}}}',
+    'names' => '{"type":"object","required":["name"],"properties":{"name":{"type":"string","description":"One word, no TLD: acme"},"tlds":{"type":"array","items":{"type":"string"},"maxItems":8,"description":"Default: com, com.ar, io, ar"},"countries":{"type":"array","items":{"type":"string","enum":["ar","us"]}},"classes":{"type":"array","items":{"type":"integer","minimum":1,"maximum":45}}}}',
+  ];
+
+  /**
    * The model a long terms analysis runs on, while it runs (SellerSubscriber).
    */
   public ?string $longModel = NULL;

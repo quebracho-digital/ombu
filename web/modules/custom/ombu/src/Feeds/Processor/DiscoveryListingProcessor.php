@@ -60,7 +60,7 @@ final class DiscoveryListingProcessor extends ListingProcessorBase {
    *
    * The importer's, so both hash an entry the same way.
    */
-  private const FORMAT = 1;
+  private const FORMAT = 2;
 
   /**
    * How long a check stands, in seconds: a week.

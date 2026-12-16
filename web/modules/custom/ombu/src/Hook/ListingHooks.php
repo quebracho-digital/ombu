@@ -203,7 +203,7 @@ final class ListingHooks {
       // the page's width.
       $build['#attributes']['class'][] = $product->hasField('images') && !$product->get('images')->isEmpty() ? 'listing--images' : 'listing--no-images';
       // Schemas readable: indented, monospaced, escaped.
-      foreach (['field_input_schema', 'field_output_schema'] as $field) {
+      foreach (['field_bazaar_schema', 'field_input_schema', 'field_output_schema'] as $field) {
         $json = json_decode((string) ($build[$field][0]['#context']['value'] ?? ''), TRUE);
         if ($json !== NULL) {
           $build[$field][0] = [

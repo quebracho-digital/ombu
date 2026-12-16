@@ -98,6 +98,13 @@ content:
     third_party_settings: {  }
     weight: 7
     region: content
+  field_bazaar_schema:
+    type: basic_string
+    label: above
+    settings: {  }
+    third_party_settings: {  }
+    weight: 11
+    region: content
   field_input_schema:
     type: basic_string
     label: above
@@ -237,7 +244,6 @@ content:
 hidden:
   created: true
   field_accepts: true
-  field_bazaar_schema: true
   field_openapi: true
   field_output_schema: true
   field_provider: true

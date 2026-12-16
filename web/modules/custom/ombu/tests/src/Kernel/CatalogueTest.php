@@ -85,6 +85,22 @@ final class CatalogueTest extends CommerceKernelTestBase {
   }
 
   /**
+   * An imported listing's bazaar schema is in the catalogue, as an object.
+   */
+  public function testTheCatalogueCarriesTheBazaarSchema(): void {
+    $weather = Product::loadMultiple(\Drupal::entityQuery('commerce_product')->accessCheck(FALSE)->condition('title', 'Weather')->execute());
+    $weather = reset($weather);
+    $weather->set('field_bazaar_schema', '{"type":"object","properties":{"city":{"type":"string"},"extra":{}}}')->save();
+
+    $items = $this->get('/market.json?limit=100')['items'];
+    $schemas = array_column(array_column($items, 'metadata'), 'inputSchema', 'description');
+    $this->assertSame('string', $schemas['Weather']['properties']['city']['type']);
+    $this->assertNull($schemas['Gas']);
+    $response = $this->container->get('http_kernel')->handle(Request::create('/market.json?limit=100'));
+    $this->assertStringContainsString('"extra":{}', $response->getContent());
+  }
+
+  /**
    * Tests that mcp tools answer like the catalogue.
    */
   public function testMcpToolsAnswerLikeTheCatalogue(): void {

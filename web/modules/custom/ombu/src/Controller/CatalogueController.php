@@ -347,6 +347,9 @@ final class CatalogueController implements ContainerInjectionInterface {
         // Decoded as objects: an empty schema or map prints back as `{}`.
         'input' => json_decode($product->get('field_input_schema')->value ?? 'null'),
         'output' => json_decode($product->get('field_output_schema')->value ?? 'null'),
+        // The JSON Schema the seller published with its bazaar extension,
+        // which the input example fits; NULL when the catalogue had none.
+        'inputSchema' => $product->hasField('field_bazaar_schema') ? json_decode($product->get('field_bazaar_schema')->value ?? 'null') : NULL,
         'siwx' => (bool) $product->get('field_siwx')->value,
         'supportsVanillax402' => in_array('vanilla', $rails, TRUE),
         'supportsCircleGateway' => in_array('gateway', $rails, TRUE),

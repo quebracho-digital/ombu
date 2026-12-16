@@ -41,7 +41,7 @@
         "drupal/metatag": "^2.2",
         "drupal/pathauto": "^1.15",
         "drupal/search_api": "^1.41",
-        "drupal/wallet_auth": "1.0.x-dev@dev",
+        "drupal/wallet_auth": "^1.0@beta",
         "drupal/x402_pay": "^1.0@RC",
         "drush/drush": "^13.8",
         "kornrunner/keccak": "^1.1",
@@ -49,7 +49,7 @@
         "league/html-to-markdown": "^5.1",
         "meilisearch/meilisearch-php": "^1.16",
         "quebracho/quebracho_meilisearch": "dev-main#7b0e45a",
-        "quebracho/x402": "^0.7.1"
+        "quebracho/x402": "^0.8.0"
     },
     "conflict": {
         "drupal/drupal": "*"

@@ -99,6 +99,17 @@ ombu.similar_event:
   options:
     no_cache: TRUE
 
+# The commit and code hash production runs (scripts/verify-build.sh).
+ombu.build:
+  path: '/build.json'
+  defaults:
+    _controller: '\Drupal\ombu\Controller\BuildController'
+  methods: [GET]
+  requirements:
+    _access: 'TRUE'
+  options:
+    no_cache: TRUE
+
 # x402scan's compatibility discovery (the OpenAPI one is /openapi.json).
 ombu.well_known_x402:
   path: '/.well-known/x402'

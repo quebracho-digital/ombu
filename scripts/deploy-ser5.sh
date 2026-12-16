@@ -79,10 +79,19 @@ if [ "${REBUILD:-0}" = 1 ] || [ -n "$(remote "git diff --name-only $OLD HEAD -- 
   remote "docker compose up -d --build web"
 fi
 
+say "6c. The hash of the code that will run (scripts/build-hash.sh)"
+# Hashed on SER5 itself, after composer install, so vendor counts.
+# scripts/verify-build.sh rebuilds the same commit from GitHub and compares.
+BUILD_HASH=$(remote "../scripts/build-hash.sh ..")
+echo "$BUILD_HASH"
+
 say "7. drush deploy = updb, cim, cr, deploy hooks"
 drush "deploy -y"
 drush "state:set system.maintenance_mode 0 -y"
 drush "cr"
+FULL=$(git rev-parse HEAD)
+printf '{"commit":"%s","hash":"%s","deployed":"%s"}' "$FULL" "$BUILD_HASH" "$(date -u +%FT%TZ)" \
+  | ssh "$HOST" "cd $SRC/deploy && docker compose exec -T web drush state:set ombu.build - --input-format=json"
 
 say "8. Checks"
 HOST_URL=${OMBU_URL:-https://ombu.quebracho.digital}
@@ -91,4 +100,7 @@ for p in "" market.json llms.txt; do
 done
 printf '%-14s ' "install.php"; curl -s -o /dev/null -w '%{http_code} (403 expected)\n' "$HOST_URL/core/install.php"
 drush "updbst" | tail -2
+PUBLISHED=$(curl -fsS "$HOST_URL/build.json" | jq -r .commit)
+[ "$PUBLISHED" = "$FULL" ] && echo "/build.json says $PUBLISHED" \
+  || echo "WARNING: /build.json says '$PUBLISHED', not $FULL" >&2
 echo "Deployed $NEW. Seeds, the live purchase and the blog post are separate steps."

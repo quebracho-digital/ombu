@@ -67,6 +67,19 @@ if ! remote "git pull --ff-only"; then
 fi
 echo "Pulled: from here a failure leaves the site in maintenance mode."
 
+# Paths from the top of the repository: remote() runs inside deploy/, where
+# a plain deploy/*.conf named deploy/deploy/*.conf and never matched, so the
+# container was not rebuilt when its Apache config changed. REBUILD=1 forces
+# it (a deploy whose config change an earlier run missed). It runs before
+# composer install: the image brings Composer, and the vendor/composer files
+# it writes are in the build hash (2026-12-16: 2.8.12 wrote them, then the
+# image moved to 2.11.4, and /build.json did not match a rebuild).
+if [ "${REBUILD:-0}" = 1 ] || [ -n "$(remote "git diff --name-only $OLD HEAD -- ':(top)Dockerfile' ':(top)deploy/Dockerfile' ':(top,glob)deploy/*.conf' ':(top)deploy/compose.yaml'")" ]; then
+  say "5b. The image or compose changed: rebuild the web container"
+  remote "docker compose up -d --build --no-deps web"
+  REBUILT=1
+fi
+
 say "6. composer install (checks the git packages really moved)"
 remote "docker compose exec -T -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' web composer install --no-dev --no-interaction"
 
@@ -81,13 +94,13 @@ if [ -n "$SRC_PATHS" ]; then
   remote "docker compose exec -T -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' web composer install --no-dev --no-interaction"
 fi
 
-# Paths from the top of the repository: remote() runs inside deploy/, where
-# a plain deploy/*.conf named deploy/deploy/*.conf and never matched, so the
-# container was not rebuilt when its Apache config changed. REBUILD=1 forces
-# it (a deploy whose config change an earlier run missed).
-if [ "${REBUILD:-0}" = 1 ] || [ -n "$(remote "git diff --name-only $OLD HEAD -- ':(top)Dockerfile' ':(top)deploy/Dockerfile' ':(top,glob)deploy/*.conf' ':(top)deploy/compose.yaml'")" ]; then
-  say "6b. The image or compose changed: rebuild the web container"
-  remote "docker compose up -d --build --no-deps web"
+# A new image can bring another Composer. composer install leaves the bin
+# proxies (vendor/bin/*) as the old Composer wrote them, and they are in the
+# build hash: the packages that have binaries are reinstalled, from cache.
+if [ "${REBUILT:-0}" = 1 ]; then
+  BIN_PKGS=$(remote "docker compose exec -T web php -r '\$j=json_decode(file_get_contents(\"vendor/composer/installed.json\"),true); foreach(\$j[\"packages\"] as \$p) if(!empty(\$p[\"bin\"])) echo \$p[\"name\"],\" \";'")
+  say "6c. New image: reinstall the packages with binaries: $BIN_PKGS"
+  remote "docker compose exec -T -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' web composer reinstall --no-interaction $BIN_PKGS"
 fi
 
 say "7. drush deploy = updb, cim, cr, deploy hooks"

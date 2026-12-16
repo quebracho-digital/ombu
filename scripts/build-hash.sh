@@ -48,13 +48,18 @@ done < "$TMP/paths"
 
 # 2b. Four files Composer generates list the packages in the order they
 #     were installed, which on a checkout updated deploy after deploy is not
-#     a fresh install's. Their lines (installed.json: its packages, keys
-#     sorted) are sorted before hashing: the content counts, the order does
+#     a fresh install's. Their lines (installed.json: its packages, the
+#     fields that decide the code, keys sorted) are sorted before hashing: the content counts, the order does
 #     not. The order these files give PHP is the one thing not attested.
 for f in $CANON; do
   [ -f "$f" ] || continue
   if [ "${f##*.}" = json ]; then
-    h=$(jq -cS '(.packages // .)[]' "$f" | sort | sha256sum | cut -d' ' -f1)
+    # Only what decides which code loads: the registry's descriptive
+    # fields (keywords, security coverage) change after an install.
+    h=$(jq -cS '(.packages // .)[] | {name, version, type, autoload, bin,
+        "include-path", "install-path", "installation-source",
+        source: .source.reference, dist: .dist.reference}' "$f" \
+      | sort | sha256sum | cut -d' ' -f1)
   else
     h=$(sort "$f" | sha256sum | cut -d' ' -f1)
   fi

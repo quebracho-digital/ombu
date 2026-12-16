@@ -26,6 +26,16 @@
 6. **Leo decides** scope, releases, and what is published (pushes to this
    public repo, drupal.org). Claude proposes, with a recommendation.
 
+## 2026-12-16
+
+### The bazaar deploy: claim, x402_pay rc4, wallet_auth beta3, core 11.5.0, /build.json
+
+Decidido por Leo (2026-12-16): "tienes mi ok explicito" for the order modules, then Ombú; and later "arregla prod, que quede bien deployado ... deberias seguir el PROC de deploy". Production went from `68b5403` to `180326f` (12:28) and then to `6464f5a`, all with `scripts/deploy-ser5.sh`; backups `pre-<commit>-20261216-*.sql.gz` and `-files.tgz` in `/data/docker/ombu`. It skipped staging: staging was brought to the same code afterwards (minisforum, `6464f5a`).
+
+What came in: bazaar in our 402 and catalogue, the claim without an account, the seller's description, articles on mainnet, x402_pay 1.0.0-rc4, wallet_auth 1.0.0-beta3, quebracho/x402 0.8.0, Symfony 7.4.27 and core 11.5.0 (CVEs), and `/build.json` with the commit and a hash anyone can rebuild (`scripts/verify-build.sh`, attested by the `attest` workflow).
+
+The deploy's post was not seeded the first time: `deploy-ser5.sh` does not run seeds. Seeded after with `OMBU_SEED_ONLY=whats-new-2026-12-16` (6464f5a): node/26, 200 in en, es and pt-br. Checked: `/`, `/market.json`, `/llms.txt` 200, `install.php` 403, no pending updates, `/build.json` names `6464f5a`. Not done yet: the live purchase. Each run of `drush deploy` re-imports four displays (user default/compact/form, listing default): something on the site writes them between deploys, not yet looked at.
+
 ## 2026-11-27
 
 - **A2A, now, in three layers.** The A2A transport with its x402 extension

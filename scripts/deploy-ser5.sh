@@ -76,7 +76,7 @@ echo "Pulled: from here a failure leaves the site in maintenance mode."
 # image moved to 2.11.4, and /build.json did not match a rebuild).
 if [ "${REBUILD:-0}" = 1 ] || [ -n "$(remote "git diff --name-only $OLD HEAD -- ':(top)Dockerfile' ':(top)deploy/Dockerfile' ':(top,glob)deploy/*.conf' ':(top)deploy/compose.yaml'")" ]; then
   say "5b. The image or compose changed: rebuild the web container"
-  remote "docker compose up -d --build --no-deps web"
+  remote "docker compose build --pull web && docker compose up -d --no-deps web"
   REBUILT=1
 fi
 

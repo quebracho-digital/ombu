@@ -135,7 +135,9 @@ final class SellerSubscriberTest extends TestCase {
     $this->subscriber->onPrice($event);
 
     $this->assertSame(self::TEXT, $event->input());
-    $this->assertSame(json_decode(Sellers::EXAMPLES['aitext'], TRUE), $event->inputExample());
+    // Decoded as objects (74e90ef), so an empty object prints back as {}.
+    $this->assertIsObject($event->inputExample());
+    $this->assertEquals(json_decode(Sellers::EXAMPLES['aitext']), $event->inputExample());
   }
 
   /**

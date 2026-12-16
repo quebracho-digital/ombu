@@ -70,6 +70,17 @@ echo "Pulled: from here a failure leaves the site in maintenance mode."
 say "6. composer install (checks the git packages really moved)"
 remote "docker compose exec -T -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' web composer install --no-dev --no-interaction"
 
+# A package once installed from git stays a git checkout when it moves to a
+# tagged release; its files differ from the zip's and so does the build
+# hash (scripts/source-installed.php). Those are removed and installed
+# again from their zip.
+SRC_PATHS=$(remote "docker compose exec -T web php scripts/source-installed.php")
+if [ -n "$SRC_PATHS" ]; then
+  say "6a. Reinstall from their zip: $(echo $SRC_PATHS)"
+  remote "docker compose exec -T web rm -rf $(echo $SRC_PATHS)"
+  remote "docker compose exec -T -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' web composer install --no-dev --no-interaction"
+fi
+
 # Paths from the top of the repository: remote() runs inside deploy/, where
 # a plain deploy/*.conf named deploy/deploy/*.conf and never matched, so the
 # container was not rebuilt when its Apache config changed. REBUILD=1 forces

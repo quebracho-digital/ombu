@@ -49,8 +49,10 @@ use Drupal\ombu\ResourceVerifierFactory;
  * retired by the clean stage until it is paid. The transfers are asked once
  * per wallet per request, before the unchanged shortcut, so a whole run
  * judges the listings that are there already too. A resource paid only on
- * chains Ombú cannot read (Arc, Solana), or whose wallet the index did not
- * answer for, stays listed as `unknown`: not judged is not unpaid.
+ * chains Ombú cannot read (Arc, Solana) is `inactive` too: Leo (2026-12-16)
+ * wants only listings with transactions, and there none can be shown. A
+ * wallet the index did not answer for stays listed as `unknown`: a failed
+ * lookup is not a "no".
  *
  * @FeedsProcessor(
  *   id = "ombu_circle_listing",
@@ -150,7 +152,7 @@ final class CircleListingProcessor extends ListingProcessorBase {
       return ['ours', NULL];
     }
     $activity = $this->activity($accepts, (int) $this->option($run, 'min_transfers'));
-    if ($activity === 'unpaid') {
+    if ($activity === 'unpaid' || $activity === 'unreadable') {
       return ['inactive', NULL];
     }
     $keep = $product ? (int) $product->id() : NULL;
@@ -232,8 +234,8 @@ final class CircleListingProcessor extends ListingProcessorBase {
    *
    * Paid when one exact USDC requirement on a chain Ombú reads has a payTo
    * with at least $min incoming transfers; unpaid when every such payTo was
-   * answered for with fewer; unknown when there is none, a wallet was not
-   * answered for, or the check is off ($min 0).
+   * answered for with fewer; unreadable when none is on a chain Ombú reads;
+   * unknown when a wallet was not answered for, or the check is off ($min 0).
    */
   private function activity(array $accepts, int $min): string {
     if ($min <= 0) {
@@ -271,7 +273,7 @@ final class CircleListingProcessor extends ListingProcessorBase {
       }
       $judged = TRUE;
     }
-    return $judged ? 'unpaid' : 'unknown';
+    return $judged ? 'unpaid' : 'unreadable';
   }
 
   /**

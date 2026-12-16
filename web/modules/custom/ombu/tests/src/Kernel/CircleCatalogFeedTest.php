@@ -294,15 +294,34 @@ final class CircleCatalogFeedTest extends CommerceKernelTestBase {
   }
 
   /**
-   * Paid only on a chain Ombú cannot read: listed, not judged, not asked.
+   * Paid only on a chain Ombú cannot read: not listed, and not asked.
+   *
+   * Leo (2026-12-16): only listings with transactions. 124 such listings
+   * had stayed published as `unknown` since 2026-12-03.
    */
-  public function testResourceOnUnreadableChainIsListedUnjudged(): void {
+  public function testResourceOnUnreadableChainIsNotListed(): void {
     $arc = $this->item('/v1/weather');
     $arc['accepts'][0]['network'] = 'eip155:5042';
     $arc['accepts'][0]['asset'] = '0x3600000000000000000000000000000000000000';
-    $this->assertSame(['created' => 1], array_filter($this->import([$arc])));
-    $this->assertSame('unknown', $this->listing('/v1/weather')->get('field_activity')->value);
+    $this->assertSame(['inactive' => 1], array_filter($this->import([$arc])));
+    $this->assertSame(0, (int) $this->container->get('entity_type.manager')->getStorage('commerce_product')->getQuery()->accessCheck(FALSE)->count()->execute());
     $this->assertSame([], $this->asked);
+  }
+
+  /**
+   * One already listed as `unknown` on such a chain is retired by the run.
+   */
+  public function testUnreadableListingAlreadyThereIsRetired(): void {
+    $arc = $this->item('/v1/weather');
+    $arc['accepts'][0]['network'] = 'eip155:5042';
+    $arc['accepts'][0]['asset'] = '0x3600000000000000000000000000000000000000';
+    $this->import([$arc, $this->item('/v1/forecast')], options: ['min_transfers' => 0]);
+    $this->assertTrue($this->listing('/v1/weather')->isPublished());
+    $counts = $this->import([$arc, $this->item('/v1/forecast')]);
+    $this->assertSame(1, $counts['inactive']);
+    $this->assertSame(1, $counts['retired']);
+    $this->assertFalse($this->listing('/v1/weather')->isPublished());
+    $this->assertTrue($this->listing('/v1/forecast')->isPublished());
   }
 
   /**

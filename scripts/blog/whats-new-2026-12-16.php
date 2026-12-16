@@ -8,7 +8,9 @@
  * (quebracho/x402 573d95c and 9e61b30, x402_pay 24789a6, Ombú d6a1c14),
  * listings from Bazaar and PayAI keeping their input schema (d6a1c14), the
  * claim of imported listings (36d29b9, 68b5403 and 9c9711a), and the names
- * service's "Try it" form (d6a1c14).
+ * service's "Try it" form (d6a1c14), and the demo articles on mainnet with a
+ * dashboard that counts one network (2c6ab56, b8618f3). The library's 0.8.0
+ * notes are in its UPGRADE.md (68c4082, 563e226).
  *
  * Before publishing:
  * - The file name, the date and the alias follow the deploy day (decision
@@ -54,6 +56,7 @@ return [
 <h2>Smaller things</h2>
 <ul>
 <li>The names service has a <strong>Try it</strong> form on its listing, like the others.</li>
+<li>The demo articles now sell on Arc mainnet, like the listings, and the sales count on the dashboard shows only the network the site charges in.</li>
 </ul>
 HTML, 'Ombú\'s payment requests now say how to call each service, with its input and an example, and so does its catalogue. And if a service listed in Ombú is yours, you can claim its listing with the wallet it pays to.'],
   'es' => ['Novedades de Ombú: los agentes saben cómo llamar a una venta, y los vendedores pueden reclamar sus listings', <<<HTML
@@ -78,6 +81,7 @@ HTML, 'Ombú\'s payment requests now say how to call each service, with its inpu
 <h2>Cosas más chicas</h2>
 <ul>
 <li>El servicio de nombres tiene un formulario <strong>Try it</strong> en su listing, como los demás.</li>
+<li>Los artículos de demostración ahora se venden en Arc mainnet, como los listings, y el conteo de ventas del panel muestra solo la red en la que cobra el sitio.</li>
 </ul>
 HTML, 'Los pedidos de pago de Ombú ahora dicen cómo llamar a cada servicio, con sus datos de entrada y un ejemplo, y su catálogo también. Y si un servicio listado en Ombú es tuyo, puedes reclamar su listing con la wallet a la que paga.'],
   'pt-br' => ['Novidades do Ombú: os agentes sabem como chamar uma venda, e os vendedores podem reivindicar seus anúncios', <<<HTML
@@ -102,6 +106,7 @@ HTML, 'Los pedidos de pago de Ombú ahora dicen cómo llamar a cada servicio, co
 <h2>Coisas menores</h2>
 <ul>
 <li>O serviço de nomes tem um formulário <strong>Try it</strong> no seu anúncio, como os outros.</li>
+<li>Os artigos de demonstração agora são vendidos na Arc mainnet, como os anúncios, e a contagem de vendas do painel mostra só a rede em que o site cobra.</li>
 </ul>
 HTML, 'Os pedidos de pagamento do Ombú agora dizem como chamar cada serviço, com seus dados de entrada e um exemplo, e o catálogo também. E se um serviço listado no Ombú é seu, você pode reivindicar o anúncio com a carteira para a qual ele paga.'],
 ];

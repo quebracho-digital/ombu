@@ -1,0 +1,19 @@
+uuid: 2e4f66ae-8f5b-4472-8103-c2b31347c40b
+langcode: en
+status: true
+dependencies:
+  config:
+    - commerce_product.commerce_product_type.listing
+    - field.storage.commerce_product.field_bazaar_schema
+id: commerce_product.listing.field_bazaar_schema
+field_name: field_bazaar_schema
+entity_type: commerce_product
+bundle: listing
+label: 'Bazaar schema (JSON)'
+description: 'The JSON Schema the catalogue published with this resource (its x402 bazaar extension), which the input and output examples fit. Written by the importers.'
+required: false
+translatable: false
+default_value: {  }
+default_value_callback: ''
+settings: {  }
+field_type: string_long

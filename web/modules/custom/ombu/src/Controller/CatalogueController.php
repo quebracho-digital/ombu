@@ -344,8 +344,9 @@ final class CatalogueController implements ContainerInjectionInterface {
         ],
         'method' => $product->get('field_http_method')->value,
         'description' => $product->getTitle(),
-        'input' => json_decode($product->get('field_input_schema')->value ?? 'null', TRUE),
-        'output' => json_decode($product->get('field_output_schema')->value ?? 'null', TRUE),
+        // Decoded as objects: an empty schema or map prints back as `{}`.
+        'input' => json_decode($product->get('field_input_schema')->value ?? 'null'),
+        'output' => json_decode($product->get('field_output_schema')->value ?? 'null'),
         'siwx' => (bool) $product->get('field_siwx')->value,
         'supportsVanillax402' => in_array('vanilla', $rails, TRUE),
         'supportsCircleGateway' => in_array('gateway', $rails, TRUE),

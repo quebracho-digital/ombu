@@ -392,4 +392,104 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
     $this->assertEmpty($button);
   }
 
+  /**
+   * The EVM sale the claim tests use.
+   */
+  private function evmListing(): Product {
+    return $this->createListing([
+      [
+        'scheme' => 'exact',
+        'network' => 'eip155:5042',
+        'asset' => '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+        'payTo' => '0x1234567890123456789012345678901234567890',
+        'amount' => '1000',
+      ],
+    ]);
+  }
+
+  /**
+   * An anonymous visitor, who may be the seller, is asked to sign in and
+   * claim it, and sent back to the listing.
+   */
+  public function testAnonymousSeesTheSignInPrompt(): void {
+    $listing = $this->evmListing();
+    $this->setCurrentUser(new \Drupal\Core\Session\AnonymousUserSession());
+
+    $note = $this->container->get('ombu.claim_check')->buildClaimNote($listing->id());
+
+    $this->assertStringContainsString('Is this your service?', (string) $note['#markup']);
+    $this->assertStringContainsString('destination=', (string) $note['#markup']);
+    $this->assertContains('ombu_claim:' . $listing->id(), $note['#cache']['tags']);
+    $this->assertContains('commerce_product:' . $listing->id(), $note['#cache']['tags']);
+  }
+
+  /**
+   * Once someone sells it, anonymous visitors see no prompt.
+   */
+  public function testAnonymousSeesNothingOnceClaimed(): void {
+    $listing = $this->evmListing();
+    $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    $this->setCurrentUser(new \Drupal\Core\Session\AnonymousUserSession());
+
+    $note = $this->container->get('ombu.claim_check')->buildClaimNote($listing->id());
+
+    $this->assertArrayNotHasKey('#markup', $note);
+    $this->assertContains('ombu_claim:' . $listing->id(), $note['#cache']['tags']);
+  }
+
+  /**
+   * Our own listings are nobody's to claim, so no prompt either.
+   */
+  public function testAnonymousSeesNothingOnOurListings(): void {
+    $listing = $this->createListing([
+      [
+        'scheme' => 'exact',
+        'network' => 'eip155:5042',
+        'asset' => '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913',
+        'payTo' => '0x1234567890123456789012345678901234567890',
+        'amount' => '1000',
+      ],
+    ], 'ours');
+    $this->setCurrentUser(new \Drupal\Core\Session\AnonymousUserSession());
+
+    $note = $this->container->get('ombu.claim_check')->buildClaimNote($listing->id());
+
+    $this->assertArrayNotHasKey('#markup', $note);
+  }
+
+  /**
+   * Its seller is told they sell it; the first look refreshes the page for
+   * everyone and logs the claim once.
+   */
+  public function testTheSellerIsToldAndTheClaimIsRecordedOnce(): void {
+    $listing = $this->evmListing();
+    $seller = $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    $this->setCurrentUser($seller);
+    $claimCheck = $this->container->get('ombu.claim_check');
+
+    $note = $claimCheck->buildClaimNote($listing->id());
+
+    $this->assertStringContainsString('You sell this listing.', (string) $note['#markup']);
+    $this->assertStringContainsString('my-listings', (string) $note['#markup']);
+    $this->assertSame((int) $seller->id(), \Drupal::state()->get('ombu.claimed.' . $listing->id()));
+
+    // The second look shows the same note and keeps the same record.
+    $again = $claimCheck->buildClaimNote($listing->id());
+    $this->assertSame($note['#markup'], $again['#markup']);
+  }
+
+  /**
+   * Someone else signed in, with the listing already sold, sees no note.
+   */
+  public function testAnotherAccountSeesNothingOnceClaimed(): void {
+    $listing = $this->evmListing();
+    $this->createUserWithWallet('0x1234567890123456789012345678901234567890');
+    $this->setCurrentUser($this->createUser());
+
+    $note = $this->container->get('ombu.claim_check')->buildClaimNote($listing->id());
+
+    $this->assertArrayNotHasKey('#markup', $note);
+    $this->assertNull(\Drupal::state()->get('ombu.claimed.' . $listing->id()));
+  }
+
 }

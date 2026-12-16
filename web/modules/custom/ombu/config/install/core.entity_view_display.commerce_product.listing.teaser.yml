@@ -6,6 +6,7 @@ dependencies:
     - core.entity_view_mode.commerce_product.teaser
     - field.field.commerce_product.listing.body
     - field.field.commerce_product.listing.field_accepts
+    - field.field.commerce_product.listing.field_bazaar_schema
     - field.field.commerce_product.listing.field_category
     - field.field.commerce_product.listing.field_docs_url
     - field.field.commerce_product.listing.field_endpoint
@@ -95,6 +96,7 @@ content:
 hidden:
   created: true
   field_accepts: true
+  field_bazaar_schema: true
   field_docs_url: true
   field_endpoint: true
   field_http_method: true

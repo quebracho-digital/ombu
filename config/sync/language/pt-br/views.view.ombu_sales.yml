@@ -1,0 +1,40 @@
+label: Vendas
+description: 'Vendas x402 liquidadas, da mais nova à mais antiga: as últimas do mercado, as de cada anúncio e uma página com todas.'
+display:
+  default:
+    display_options:
+      title: 'Últimas vendas na blockchain'
+      fields:
+        created:
+          label: 'Data (UTC)'
+        title:
+          label: Serviço
+        amount:
+          label: Valor
+        transaction:
+          label: Transação
+      empty:
+        area_text_custom:
+          content: 'Ainda não há vendas: seja o primeiro.'
+  latest:
+    display_title: Últimas
+    display_options:
+      block_description: 'Últimas vendas'
+  listing:
+    display_title: 'Por anúncio'
+    display_options:
+      fields:
+        created:
+          label: 'Data (UTC)'
+        amount:
+          label: Valor
+        transaction:
+          label: Transação
+      block_description: 'Últimas vendas deste anúncio'
+  page:
+    display_title: 'Todas as vendas'
+    display_options:
+      title: 'Vendas na blockchain'
+      header:
+        result:
+          content: 'Exibindo @start - @end de @total'

@@ -1,0 +1,40 @@
+label: Ventas
+description: 'Ventas x402 liquidadas, de la más nueva a la más vieja: las últimas del mercado, las de cada listado y una página con todas.'
+display:
+  default:
+    display_options:
+      title: 'Últimas ventas en la blockchain'
+      fields:
+        created:
+          label: 'Fecha (UTC)'
+        title:
+          label: Servicio
+        amount:
+          label: Monto
+        transaction:
+          label: Transacción
+      empty:
+        area_text_custom:
+          content: 'Todavía no hay ventas: sé el primero.'
+  latest:
+    display_title: Últimas
+    display_options:
+      block_description: 'Últimas ventas'
+  listing:
+    display_title: 'Por listado'
+    display_options:
+      fields:
+        created:
+          label: 'Fecha (UTC)'
+        amount:
+          label: Monto
+        transaction:
+          label: Transacción
+      block_description: 'Últimas ventas de este listado'
+  page:
+    display_title: 'Todas las ventas'
+    display_options:
+      title: 'Ventas en la blockchain'
+      header:
+        result:
+          content: 'Mostrando @start - @end de @total'

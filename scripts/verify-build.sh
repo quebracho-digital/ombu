@@ -46,10 +46,13 @@ docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e COMPOSER_HOME=/tmp/compos
   composer install --no-dev --no-interaction --no-progress -q
 
 # A dist download that fails makes composer clone the package instead, with
-# its .git and the files .gitattributes leaves out of the zip: another hash.
-SRC=$(find "$TMP/ombu/vendor" "$TMP/ombu/web" -mindepth 2 -name .git -prune -print)
+# the files .gitattributes leaves out of the zip: another hash. A package the
+# lock has only as git (dist null, e.g. a dev branch from drupal.org) is
+# always cloned, in prod too: that one is fine (build-hash.sh skips .git).
+SRC=$(jq -r '(.packages // .)[] | select(."installation-source" == "source" and .dist != null) | .name' \
+  "$TMP/ombu/vendor/composer/installed.json")
 if [ -n "$SRC" ]; then
-  echo "Installed from git, not from its zip (a failed download?); run again:" >&2
+  echo "Installed from git though the lock has a zip (a failed download?); run again:" >&2
   echo "$SRC" >&2; exit 2
 fi
 

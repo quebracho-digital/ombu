@@ -21,7 +21,9 @@ manifest() {
   {
     git ls-files -z
     for d in vendor web/core web/modules/contrib web/themes/contrib web/profiles/contrib web/libraries; do
-      [ -d "$d" ] && find "$d" \( -type f -o -type l \) -print0
+      # A package the lock only has as git (no zip) comes with its .git,
+      # whose files differ on every clone: they are not code that runs.
+      [ -d "$d" ] && find "$d" -name .git -prune -o \( -type f -o -type l \) -print0
     done
     find web -maxdepth 1 \( -type f -o -type l \) -print0
   } | sort -zu | {

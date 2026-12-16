@@ -65,7 +65,8 @@
                     "drupal/x402_pay": "our own module",
                     "drupal/wallet_auth": "our own module",
                     "drupal/ai_provider_universal": "our own module",
-                    "symfony/*": "security release 7.4.27 (2026-12-16); remove after 2026-12-18"
+                    "symfony/*": "security release 7.4.27 (2026-12-16); remove after 2026-12-18",
+                    "drupal/core*": "SA-CORE-2026-020, core 11.5.1 (2026-12-16); remove after 2026-12-18"
                 }
             }
         },

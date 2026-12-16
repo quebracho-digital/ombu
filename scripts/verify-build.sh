@@ -40,21 +40,23 @@ TAG=ombu-verify:${COMMIT:0:12}
 echo "== build deploy/Dockerfile as $TAG"
 docker build -q -t "$TAG" "$TMP/ombu/deploy" >/dev/null
 
-echo "== composer install --no-dev"
-docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e COMPOSER_HOME=/tmp/composer \
-  -v "$TMP/ombu:/var/www/html" "$TAG" \
-  composer install --no-dev --no-interaction --no-progress -q
-
 # A dist download that fails makes composer clone the package instead, with
-# the files .gitattributes leaves out of the zip: another hash. A package the
-# lock has only as git (dist null, e.g. a dev branch from drupal.org) is
-# always cloned, in prod too: that one is fine (build-hash.sh skips .git).
-SRC=$(jq -r '(.packages // .)[] | select(."installation-source" == "source" and .dist != null) | .name' \
-  "$TMP/ombu/vendor/composer/installed.json")
-if [ -n "$SRC" ]; then
-  echo "Installed from git though the lock has a zip (a failed download?); run again:" >&2
-  echo "$SRC" >&2; exit 2
-fi
+# the files .gitattributes leaves out of the zip: another hash. Those
+# packages are removed and installed again, up to three times. A package
+# the lock has only as git (dist null, e.g. a dev branch from drupal.org)
+# is always cloned, in prod too: that one is fine (build-hash.sh skips .git).
+for attempt in 1 2 3; do
+  echo "== composer install --no-dev (attempt $attempt)"
+  docker run --rm -u "$(id -u):$(id -g)" -e HOME=/tmp -e COMPOSER_HOME=/tmp/composer \
+    -v "$TMP/ombu:/var/www/html" "$TAG" \
+    composer install --no-dev --no-interaction --no-progress -q
+  SRC=$(jq -r '(.packages // .)[] | select(."installation-source" == "source" and .dist != null)
+    | "vendor/composer/" + ."install-path"' "$TMP/ombu/vendor/composer/installed.json")
+  [ -z "$SRC" ] && break
+  echo "Installed from git though the lock has a zip (failed downloads): $(echo "$SRC" | wc -l)" >&2
+  if [ "$attempt" = 3 ]; then echo "$SRC" >&2; exit 2; fi
+  (cd "$TMP/ombu" && echo "$SRC" | xargs rm -rf)
+done
 
 GOT=$("$(dirname "$0")/build-hash.sh" "$TMP/ombu")
 echo "commit  $COMMIT"

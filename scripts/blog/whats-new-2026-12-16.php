@@ -50,7 +50,7 @@ return [
 <p>It ships in quebracho/x402 0.8.0, the PHP library, and in x402_pay 1.0.0, the Drupal module Ombú sells with. Any Drupal site that sells with x402_pay can describe its sales the same way.</p>
 
 <h2>Claim your listing</h2>
-<p>Many listings in Ombú come from other catalogues. If one of them is your service, sign in, press <strong>Claim this listing</strong> and sign with the wallet the listing pays to. From then on it is yours: you manage it from <strong>My listings</strong>, and you can add a note for buyers, images, videos and files. Signed out, the listing now asks whether it is your service and takes you to sign in.</p>
+<p>Many listings in Ombú come from other catalogues. If one of them is your service, press <strong>Claim this listing</strong> and sign with the wallet the listing pays to. From then on it is yours: you manage it from <strong>My listings</strong>, and you can add a note for buyers, images, videos and files. You need no account first: if the wallet has none, signing creates it.</p>
 <p>Signing proves the wallet is yours and moves no money.</p>
 
 <h2>Smaller things</h2>
@@ -75,7 +75,7 @@ HTML, 'Ombú\'s payment requests now say how to call each service, with its inpu
 <p>Viene en quebracho/x402 0.8.0, la librería de PHP, y en x402_pay 1.0.0, el módulo de Drupal con el que vende Ombú. Cualquier sitio Drupal que venda con x402_pay puede describir sus ventas de la misma forma.</p>
 
 <h2>Reclama tu listing</h2>
-<p>Muchos listings de Ombú vienen de otros catálogos. Si uno de ellos es tu servicio, inicia sesión, pulsa <strong>Reclamar este listado</strong> y firma con la wallet a la que paga el listing. Desde ese momento es tuyo: lo gestionas desde <strong>Mis listados</strong>, y puedes agregar una nota para los compradores, imágenes, videos y archivos. Sin sesión iniciada, el listing ahora pregunta si es tu servicio y te lleva a iniciar sesión.</p>
+<p>Muchos listings de Ombú vienen de otros catálogos. Si uno de ellos es tu servicio, pulsa <strong>Reclamar este listado</strong> y firma con la wallet a la que paga el listing. Desde ese momento es tuyo: lo gestionas desde <strong>Mis listados</strong>, y puedes agregar una nota para los compradores, imágenes, videos y archivos. No hace falta una cuenta antes: si la wallet no tiene una, la firma la crea.</p>
 <p>Firmar prueba que la wallet es tuya y no mueve dinero.</p>
 
 <h2>Cosas más chicas</h2>
@@ -100,7 +100,7 @@ HTML, 'Los pedidos de pago de Ombú ahora dicen cómo llamar a cada servicio, co
 <p>Isso vem na quebracho/x402 0.8.0, a biblioteca PHP, e na x402_pay 1.0.0, o módulo de Drupal com que o Ombú vende. Qualquer site Drupal que venda com a x402_pay pode descrever suas vendas da mesma forma.</p>
 
 <h2>Reivindique seu anúncio</h2>
-<p>Muitos anúncios do Ombú vêm de outros catálogos. Se um deles é o seu serviço, entre, clique em <strong>Reivindicar este anúncio</strong> e assine com a carteira para a qual o anúncio paga. A partir daí ele é seu: você o gerencia em <strong>Meus anúncios</strong>, e pode adicionar uma nota para os compradores, imagens, vídeos e arquivos. Sem estar conectado, o anúncio agora pergunta se o serviço é seu e leva você para entrar.</p>
+<p>Muitos anúncios do Ombú vêm de outros catálogos. Se um deles é o seu serviço, clique em <strong>Reivindicar este anúncio</strong> e assine com a carteira para a qual o anúncio paga. A partir daí ele é seu: você o gerencia em <strong>Meus anúncios</strong>, e pode adicionar uma nota para os compradores, imagens, vídeos e arquivos. Não é preciso ter uma conta antes: se a carteira não tiver uma, a assinatura a cria.</p>
 <p>Assinar prova que a carteira é sua e não movimenta dinheiro.</p>
 
 <h2>Coisas menores</h2>

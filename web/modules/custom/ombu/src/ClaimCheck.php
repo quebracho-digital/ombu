@@ -48,9 +48,8 @@ final class ClaimCheck implements TrustedCallbackInterface {
    * - At least one payee from ReviewVerifier::payees() is on eip155:* or solana:*
    */
   public function canClaim(ProductInterface $listing, AccountInterface $account): bool {
-    if (!$account->id() || $account->isAnonymous()) {
-      return FALSE;
-    }
+    // An anonymous visitor claims too: signing in with the wallet creates
+    // their account if it has none, and that account sells the listing.
     return $this->claimable($listing) && $this->reviewVerifier->sellerOf($listing) === NULL;
   }
 
@@ -113,7 +112,10 @@ final class ClaimCheck implements TrustedCallbackInterface {
         'class' => ['btn', 'btn-primary', 'ombu-claim-button'],
         // wallet_auth's button: it signs with the wallet, links it to this
         // account and reloads the page, where the listing is now yours.
-        'data-wallet-auth' => 'link',
+        // Signed out, it signs in with the wallet instead (creating the
+        // account if the wallet has none) and comes back to this page.
+        'data-wallet-auth' => $account->isAnonymous() ? 'login' : 'link',
+        'data-wallet-return' => 'stay',
         'data-wallet-chain' => $chain,
       ],
       '#weight' => 11.9,
@@ -130,10 +132,8 @@ final class ClaimCheck implements TrustedCallbackInterface {
   /**
    * Lazy builder for the claim note.
    *
-   * Three notes, by who is looking:
-   * - someone signed in who can claim it: how the claim works;
-   * - an anonymous visitor, while nobody sells it: if it is theirs, sign in
-   *   and claim it (they may be the seller, and see no button signed out);
+   * Two notes, by who is looking:
+   * - anyone who can claim it, signed in or not: how the claim works;
    * - its seller: they sell it, and manage it from My listings. Their first
    *   look after the claim also refreshes the cached page for everyone and
    *   logs the claim, since wallet_auth links the wallet and only reloads.
@@ -154,13 +154,6 @@ final class ClaimCheck implements TrustedCallbackInterface {
     $build = [];
     if ($this->canClaim($listing, $account)) {
       $build = $this->note($this->t('Sign with the wallet this listing pays to, and manage it from My listings.'));
-    }
-    elseif ($account->isAnonymous()) {
-      if ($this->claimable($listing) && $this->reviewVerifier->sellerOf($listing) === NULL) {
-        $login = Url::fromRoute('user.login', [], ['query' => ['destination' => $listing->toUrl()->toString()]])->toString(TRUE);
-        $cache = $cache->merge(CacheableMetadata::createFromObject($login));
-        $build = $this->note($this->t('Is this your service? <a href=":login">Sign in</a> and claim it with the wallet it pays to.', [':login' => $login->getGeneratedUrl()]));
-      }
     }
     elseif ($listing->get('field_source')->value !== 'ours' && $this->reviewVerifier->sellerOf($listing) === (int) $account->id()) {
       $this->claimed($listing_id, (int) $account->id());

@@ -136,9 +136,10 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
   }
 
   /**
-   * Tests canClaim returns FALSE when account is anonymous.
+   * An anonymous visitor can claim: signing in with the wallet creates
+   * their account if it has none.
    */
-  public function testCanClaimFalseAnonymous(): void {
+  public function testCanClaimTrueAnonymous(): void {
     $accepts = [
       [
         'scheme' => 'exact',
@@ -152,7 +153,7 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
     $anonymous = $this->container->get('current_user');
 
     $claimCheck = $this->container->get('ombu.claim_check');
-    $this->assertFalse($claimCheck->canClaim($listing, $anonymous));
+    $this->assertTrue($claimCheck->canClaim($listing, $anonymous));
   }
 
   /**
@@ -332,7 +333,7 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
   /**
    * Tests buildClaimButton returns empty when cannot claim.
    */
-  public function testBuildClaimButtonReturnsEmptyWhenCannotClaim(): void {
+  public function testAnonymousGetsTheLoginButton(): void {
     $accepts = [
       [
         'scheme' => 'exact',
@@ -343,13 +344,14 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
       ],
     ];
     $listing = $this->createListing($accepts);
-    // Anonymous visitors cannot claim: claiming links a wallet to an account.
+    // Signed out, the button signs in with the wallet and stays on the page.
     $this->setCurrentUser(new \Drupal\Core\Session\AnonymousUserSession());
 
     $claimCheck = $this->container->get('ombu.claim_check');
     $button = $claimCheck->buildClaimButton($listing->id());
 
-    $this->assertEmpty($button);
+    $this->assertSame('login', $button['#attributes']['data-wallet-auth']);
+    $this->assertSame('stay', $button['#attributes']['data-wallet-return']);
   }
 
   /**
@@ -408,17 +410,16 @@ final class ClaimCheckTest extends CommerceKernelTestBase {
   }
 
   /**
-   * An anonymous visitor, who may be the seller, is asked to sign in and
-   * claim it, and sent back to the listing.
+   * An anonymous visitor, who may be the seller, is told how the claim
+   * works: no account needed first.
    */
-  public function testAnonymousSeesTheSignInPrompt(): void {
+  public function testAnonymousSeesTheClaimNote(): void {
     $listing = $this->evmListing();
     $this->setCurrentUser(new \Drupal\Core\Session\AnonymousUserSession());
 
     $note = $this->container->get('ombu.claim_check')->buildClaimNote($listing->id());
 
-    $this->assertStringContainsString('Is this your service?', (string) $note['#markup']);
-    $this->assertStringContainsString('destination=', (string) $note['#markup']);
+    $this->assertStringContainsString('Sign with the wallet this listing pays to', (string) $note['#markup']);
     $this->assertContains('ombu_claim:' . $listing->id(), $note['#cache']['tags']);
     $this->assertContains('commerce_product:' . $listing->id(), $note['#cache']['tags']);
   }

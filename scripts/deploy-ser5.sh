@@ -87,7 +87,7 @@ fi
 # it (a deploy whose config change an earlier run missed).
 if [ "${REBUILD:-0}" = 1 ] || [ -n "$(remote "git diff --name-only $OLD HEAD -- ':(top)Dockerfile' ':(top)deploy/Dockerfile' ':(top,glob)deploy/*.conf' ':(top)deploy/compose.yaml'")" ]; then
   say "6b. The image or compose changed: rebuild the web container"
-  remote "docker compose up -d --build web"
+  remote "docker compose up -d --build --no-deps web"
 fi
 
 say "7. drush deploy = updb, cim, cr, deploy hooks"

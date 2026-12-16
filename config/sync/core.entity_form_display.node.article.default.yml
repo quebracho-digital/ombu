@@ -9,7 +9,7 @@ dependencies:
     - node.type.article
   module:
     - path
-    - text
+    - text_with_summary
     - x402_pay
 id: node.article.default
 targetEntityType: node

@@ -1,0 +1,26 @@
+{#
+/**
+ * @file
+ * Belgrade's dropbutton, with its first link: belgrade_preprocess_links__dropbutton()
+ * moves that link (Edit, on My listings) into `button` and ships no template
+ * that prints it. Themes with their own template (Gin) keep theirs.
+ */
+#}
+{% if button or links %}
+  <ul{{ attributes }}>
+    {%- if button -%}
+      <li class="dropdown-item">{{ button }}</li>
+    {%- endif -%}
+    {%- for item in links -%}
+      <li{{ item.attributes }}>
+        {%- if item.link -%}
+          {{ item.link }}
+        {%- elseif item.text_attributes -%}
+          <span{{ item.text_attributes }}>{{ item.text }}</span>
+        {%- else -%}
+          {{ item.text }}
+        {%- endif -%}
+      </li>
+    {%- endfor -%}
+  </ul>
+{% endif %}

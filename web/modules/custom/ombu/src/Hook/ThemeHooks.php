@@ -93,6 +93,15 @@ final class ThemeHooks {
     // own would carry this template instead.
     $theme_registry['pager']['path'] = \Drupal::service('extension.list.module')->getPath('ombu') . '/templates';
     $theme_registry['pager']['template'] = 'pager';
+    // Belgrade moves a dropbutton's first link (Edit) into `button` and has no
+    // template to print it: its preprocess makes the registry entry, which
+    // still points at plain links. A theme with its own template (Gin)
+    // keeps it.
+    $entry = $theme_registry['links__dropbutton'] ?? NULL;
+    if ($entry && ($entry['template'] ?? '') === 'links') {
+      $theme_registry['links__dropbutton']['path'] = \Drupal::service('extension.list.module')->getPath('ombu') . '/templates';
+      $theme_registry['links__dropbutton']['template'] = 'links--dropbutton';
+    }
   }
 
 }

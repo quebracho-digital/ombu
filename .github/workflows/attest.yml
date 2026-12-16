@@ -1,0 +1,56 @@
+# Signs, for every commit on main, the manifest of the code that commit runs
+# in production: the same rebuild scripts/verify-build.sh does (deploy/Dockerfile,
+# composer install --no-dev) and the same manifest scripts/build-hash.sh makes.
+# The hash /build.json publishes is the sha256 of that manifest, so the
+# attestation (Sigstore, public in Rekor) ties that hash to this repo, this
+# workflow and this commit. Check it with:
+#
+#   scripts/build-hash.sh --manifest DIR > manifest.txt
+#   gh attestation verify manifest.txt --repo quebracho-digital/ombu
+#
+# It proves what was built from which commit; not that SER5 serves it.
+# It does not deploy.
+name: attest
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: attest-${{ github.sha }}
+env:
+  COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.GITHUB_TOKEN }}"}}'
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Rebuild as production does
+        env:
+          OMBU_REPO: ${{ github.server_url }}/${{ github.repository }}.git
+        run: |
+          # verify-build.sh exits 2 when a failed zip download made composer
+          # clone a package (another hash): try again, up to three times.
+          for i in 1 2 3; do
+            set +e
+            scripts/verify-build.sh --commit "$GITHUB_SHA" | tee out.txt
+            rc=${PIPESTATUS[0]}
+            set -e
+            [ "$rc" = 0 ] && break
+            [ "$rc" = 2 ] || exit "$rc"
+          done
+          [ "$rc" = 0 ] || exit "$rc"
+          DIR=$(sed -n 's/^== clone [0-9a-f]* into //p' out.txt)
+          scripts/build-hash.sh --manifest "$DIR" > manifest.txt
+          HASH=$(sed -n 's/^rebuilt //p' out.txt)
+          echo "$HASH  manifest.txt" | sha256sum -c -
+          echo "Code hash for $GITHUB_SHA: \`$HASH\`" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: manifest.txt

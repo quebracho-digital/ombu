@@ -1,4 +1,9 @@
 services:
+  # The testnet site (OMBU_TESTNET) reads production's config on Arc testnet.
+  ombu.network_overrides:
+    class: Drupal\ombu\NetworkOverrides
+    tags:
+      - { name: config.factory.override, priority: 5 }
   ombu.circle_importer:
     class: Drupal\ombu\CircleCatalogImporter
     arguments:

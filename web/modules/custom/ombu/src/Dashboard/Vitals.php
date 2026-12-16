@@ -19,6 +19,7 @@ use Drupal\Core\State\StateInterface;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\StringTranslation\TranslationInterface;
 use Drupal\Core\Url;
+use Drupal\ombu\Sales;
 use Drupal\ombu\Screening\ScreeningLists;
 use Drupal\ombu\Stop;
 use Drupal\ombu\WalletChanges;
@@ -281,16 +282,25 @@ final class Vitals {
    */
   private function sales(): array {
     $now = $this->time->getCurrentTime();
-    $count = function (string $status, int $since) use ($now): int {
-      return (int) $this->database->select('x402_pay_log', 'l')
+    // Only the network the site charges: a testnet sale is not money.
+    $network = Sales::network();
+    $rows = function () use ($network) {
+      $query = $this->database->select('x402_pay_log', 'l');
+      if ($network !== NULL) {
+        $query->condition('network', $network);
+      }
+      return $query;
+    };
+    $count = function (string $status, int $since) use ($now, $rows): int {
+      return (int) $rows()
         ->condition('status', $status)
         ->condition('created', $now - $since, '>=')
         ->countQuery()
         ->execute()
         ->fetchField();
     };
-    $refused = function (int $since) use ($now): int {
-      return (int) $this->database->select('x402_pay_log', 'l')
+    $refused = function (int $since) use ($now, $rows): int {
+      return (int) $rows()
         ->condition('status', ['not_settled', 'failed'], 'IN')
         ->condition('created', $now - $since, '>=')
         ->countQuery()

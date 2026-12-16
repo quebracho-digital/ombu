@@ -25,6 +25,14 @@ final class Sales {
   public const TAG = 'ombu_sales';
 
   /**
+   * The network the site charges: the listings' price field's, NULL if none.
+   */
+  public static function network(): ?string {
+    $network = (string) FieldConfig::loadByName('commerce_product', 'listing', 'field_x402_price')?->getSetting('network');
+    return $network === '' ? NULL : $network;
+  }
+
+  /**
    * The latest sales, of one listing, of several (a seller's), or of the
    * whole market.
    *

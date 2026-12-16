@@ -361,3 +361,9 @@ msgstr "Transação"
 
 msgid "Displaying @start - @end of @total"
 msgstr "Exibindo @start - @end de @total"
+
+msgid "All sales"
+msgstr "Todas as vendas"
+
+msgid "Sales on chain"
+msgstr "Vendas na blockchain"

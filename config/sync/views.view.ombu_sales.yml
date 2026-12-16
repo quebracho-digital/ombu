@@ -76,7 +76,7 @@ display:
       access:
         type: none
       cache:
-        type: tag
+        type: none
       empty:
         area_text_custom:
           id: area_text_custom

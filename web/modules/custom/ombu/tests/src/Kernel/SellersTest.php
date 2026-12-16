@@ -215,6 +215,22 @@ final class SellersTest extends CommerceKernelTestBase {
   }
 
   /**
+   * A new sale shows in the market's latest sales at once.
+   *
+   * The view's results were cached by tag, and x402_pay_log is no entity:
+   * no tag of the view moved, so a rendered page kept the old list
+   * (production, 2026-12-16: Leo's ping did not show on /market).
+   */
+  public function testNewSaleShowsInLatestSalesAtOnce(): void {
+    $ping = $this->listing('ping', 'seller_ping', '0.0001');
+    $this->buy($ping, []);
+    $render = fn() => (string) \Drupal::service('renderer')->renderInIsolation(Sales::build());
+    $this->assertSame(1, substr_count($render(), ' UTC'));
+    $this->buy($ping, []);
+    $this->assertSame(2, substr_count($render(), ' UTC'));
+  }
+
+  /**
    * Tests that my listings finds a listing paid to the sellers key.
    */
   public function testMyListingsFindsListingPaidToTheSellersKey(): void {

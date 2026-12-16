@@ -347,3 +347,17 @@ msgstr "De terceiros"
 
 msgid "Verified seller"
 msgstr "Vendedor verificado"
+msgid "Date (UTC)"
+msgstr "Data (UTC)"
+
+msgid "Service"
+msgstr "Serviço"
+
+msgid "Amount"
+msgstr "Valor"
+
+msgid "Transaction"
+msgstr "Transação"
+
+msgid "Displaying @start - @end of @total"
+msgstr "Exibindo @start - @end de @total"

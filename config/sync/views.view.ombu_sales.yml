@@ -26,7 +26,7 @@ display:
           table: x402_pay_log
           field: created
           plugin_id: date
-          label: ''
+          label: 'Date (UTC)'
           alter:
             alter_text: true
             text: '{{ created }} UTC'
@@ -42,7 +42,7 @@ display:
           entity_type: commerce_product
           entity_field: title
           plugin_id: field
-          label: ''
+          label: 'Service'
           element_label_colon: false
           type: string
           settings:
@@ -52,7 +52,7 @@ display:
           table: x402_pay_log
           field: amount
           plugin_id: x402_amount
-          label: ''
+          label: 'Amount'
           alter:
             alter_text: true
             text: '{{ amount }} USDC'
@@ -64,7 +64,7 @@ display:
           table: x402_pay_log
           field: transaction
           plugin_id: x402_transaction
-          label: ''
+          label: 'Transaction'
           element_type: span
           element_class: ombu-sales__tx
           element_label_colon: false
@@ -77,6 +77,7 @@ display:
         type: none
       cache:
         type: none
+        options: {  }
       empty:
         area_text_custom:
           id: area_text_custom
@@ -117,11 +118,52 @@ display:
           operator: '='
           value: settled
       style:
-        type: html_list
+        type: table
         options:
+          grouping: {  }
           row_class: ''
-          type: ul
-          wrapper_class: ''
+          default_row_class: true
+          columns:
+            created: created
+            title: title
+            amount: amount
+            transaction: transaction
+          default: '-1'
+          info:
+            created:
+              sortable: true
+              default_sort_order: desc
+              align: ''
+              separator: ''
+              empty_column: false
+              responsive: ''
+            title:
+              sortable: true
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: false
+              responsive: ''
+            amount:
+              sortable: true
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: false
+              responsive: ''
+            transaction:
+              sortable: false
+              default_sort_order: asc
+              align: ''
+              separator: ''
+              empty_column: false
+              responsive: ''
+          override: true
+          sticky: false
+          summary: ''
+          empty_table: false
+          caption: ''
+          description: ''
           class: ombu-sales__list
       row:
         type: fields
@@ -148,6 +190,7 @@ display:
         - 'languages:language_content'
         - 'languages:language_interface'
         - url
+        - url.query_args
       tags: {  }
   latest:
     id: latest
@@ -163,6 +206,7 @@ display:
         - 'languages:language_content'
         - 'languages:language_interface'
         - url
+        - url.query_args
       tags: {  }
   listing:
     id: listing
@@ -176,7 +220,7 @@ display:
           table: x402_pay_log
           field: created
           plugin_id: date
-          label: ''
+          label: 'Date (UTC)'
           alter:
             alter_text: true
             text: '{{ created }} UTC'
@@ -189,7 +233,7 @@ display:
           table: x402_pay_log
           field: amount
           plugin_id: x402_amount
-          label: ''
+          label: 'Amount'
           alter:
             alter_text: true
             text: '{{ amount }} USDC'
@@ -201,7 +245,7 @@ display:
           table: x402_pay_log
           field: transaction
           plugin_id: x402_transaction
-          label: ''
+          label: 'Transaction'
           element_type: span
           element_class: ombu-sales__tx
           element_label_colon: false
@@ -245,6 +289,7 @@ display:
       contexts:
         - 'languages:language_interface'
         - url
+        - url.query_args
       tags: {  }
   page:
     id: page
@@ -261,6 +306,18 @@ display:
       defaults:
         title: false
         pager: false
+        header: false
+      header:
+        result:
+          id: result
+          table: views
+          field: result
+          relationship: none
+          group_type: group
+          admin_label: ''
+          plugin_id: result
+          empty: false
+          content: 'Displaying @start - @end of @total'
       display_extenders: {  }
       path: market/sales
     cache_metadata:

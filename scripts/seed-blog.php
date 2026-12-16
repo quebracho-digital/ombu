@@ -18,6 +18,9 @@ $seeded = $state->get('ombu.seed_blog', []);
 // OMBU_SEED_FORCE=1 overwrites every post edited on the site; a list of
 // slugs (OMBU_SEED_FORCE=whats-new-2026-11-08) only those.
 $forceEnv = (string) getenv('OMBU_SEED_FORCE');
+// OMBU_SEED_ONLY=whats-new-2026-12-16 seeds only those slugs (comma list): a
+// site without every listing (staging) can still get the deploy's post.
+$only = array_filter(explode(',', (string) getenv('OMBU_SEED_ONLY')));
 // A body names a listing as {{sku}}: ids differ between databases, SKUs do not.
 // The card's photo: a copy of the module's file as a managed file, once.
 $photo = function (string $name) {
@@ -61,6 +64,9 @@ $hash = fn($e) => sha1($e->label() . "\n" . $e->get('body')->value . "\n" . $e->
 
 foreach (glob(__DIR__ . '/blog/*.php') as $file) {
   $slug = basename($file, '.php');
+  if ($only && !in_array($slug, $only, TRUE)) {
+    continue;
+  }
   $alias = "/blog/$slug";
   $force = $forceEnv === '1' || in_array($slug, explode(',', $forceEnv), TRUE);
   $post = require $file;

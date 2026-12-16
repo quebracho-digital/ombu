@@ -114,6 +114,20 @@ final class CatalogRun extends State {
   public array $found = [];
 
   /**
+   * {@inheritdoc}
+   *
+   * Core 11.5's DependencySerializationTrait names State's private
+   * `_eventDispatcher` (Feeds' EventDispatcherTrait) without its class
+   * scope, which a subclass's serialize() cannot find: one PHP warning per
+   * save of a run, enough to fail phpunit and fill watchdog. The dispatcher
+   * is fetched again lazily, so it is left out. Drop this when core or
+   * Feeds fix it (core issue 3557674).
+   */
+  public function __sleep(): array {
+    return array_values(array_diff(parent::__sleep(), ['_eventDispatcher']));
+  }
+
+  /**
    * The run of a feed, begun or not.
    */
   public static function of(FeedInterface $feed): self {

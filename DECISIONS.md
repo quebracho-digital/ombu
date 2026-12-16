@@ -28,6 +28,10 @@
 
 ## 2026-12-16
 
+### Core 11.5.1, Composer 2.11.4 in the image, Feeds without warnings
+
+Decidido por Leo (2026-12-16): "esperemos que salga la nueva version de drupal y deployamos todo junto", then "ahora deploya siguiendo el proc"; "va sin blogpost, pero recuerda revisar los logs". SA-CORE-2026-020 (JSON:API) and the six contrib advisories of the day (graphql, graphql_core_schema, jsonapi_resources, jsonapi_search_api, key_auth, rest_log) do not reach Ombú: none of those modules is installed, and our public searches filter only on a fixed list of public fields over an index of published listings. Production went to `54fa092` (backup `pre-54fa092-20261216-1637`): core 11.5.1, `CatalogRun` without the serialize warning (CI green again), Composer 2.11.4 pinned by checksum, and the deploy's rebuild with `--no-deps` (rebuilding staging had recreated its database). Logs against the baseline: no 500, no PHP error. `/build.json` did not match a rebuild because Composer ran before the image moved to 2.11.4; `f1c12d2` reorders the script and reinstalls the packages with binaries. Next deploy: the A2A card checks access as anonymous (todo.txt).
+
 ### The bazaar deploy: claim, x402_pay rc4, wallet_auth beta3, core 11.5.0, /build.json
 
 Decidido por Leo (2026-12-16): "tienes mi ok explicito" for the order modules, then Ombú; and later "arregla prod, que quede bien deployado ... deberias seguir el PROC de deploy". Production went from `68b5403` to `180326f` (12:28) and then to `6464f5a`, all with `scripts/deploy-ser5.sh`; backups `pre-<commit>-20261216-*.sql.gz` and `-files.tgz` in `/data/docker/ombu`. It skipped staging: staging was brought to the same code afterwards (minisforum, `6464f5a`).

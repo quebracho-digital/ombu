@@ -58,6 +58,10 @@ final class SellerHooks {
     if ($listing->isNew() || $listing->bundle() !== 'listing' || $listing->get('field_source')->value === 'ours') {
       return;
     }
+    // Sellers are wallets: without wallet_auth's table nobody sells anything.
+    if (!\Drupal::moduleHandler()->moduleExists('wallet_auth')) {
+      return;
+    }
     $original = $listing->getOriginal();
     if (!$original instanceof ProductInterface || !$original->hasTranslation($listing->language()->getId())) {
       return;

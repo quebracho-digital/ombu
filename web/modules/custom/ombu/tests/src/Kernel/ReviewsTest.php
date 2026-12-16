@@ -10,6 +10,7 @@ use Drupal\commerce_product\Entity\Product;
 use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\commerce_product\Entity\ProductInterface;
 use Drupal\Tests\commerce\Kernel\CommerceKernelTestBase;
+use Drupal\Core\Url;
 use Drupal\user\Entity\User;
 use Drupal\x402_pay\Solana;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
@@ -324,12 +325,64 @@ final class ReviewsTest extends CommerceKernelTestBase {
     $seller = $this->seller();
     $this->assertTrue($this->listing->access('update', $seller));
     $this->assertFalse($this->listing->access('update', $this->createUser(['view commerce_product'])));
-    foreach (['images', 'field_videos', 'field_files', 'field_seller_note'] as $field) {
+    foreach (['images', 'field_videos', 'field_files', 'field_seller_note', 'body'] as $field) {
       $this->assertTrue($this->listing->get($field)->access('edit', $seller), $field);
     }
-    foreach (['title', 'field_pay_to', 'field_accepts', 'body', 'status'] as $field) {
+    foreach (['title', 'field_pay_to', 'field_accepts', 'status'] as $field) {
       $this->assertFalse($this->listing->get($field)->access('edit', $seller), $field);
     }
+  }
+
+  /**
+   * The seller's description outlives the catalogue sync.
+   *
+   * Before a claim the sync still writes it.
+   */
+  public function testTheCatalogueSyncKeepsTheSellersDescription(): void {
+    // Unclaimed: the sync (anonymous, as on cron) updates it.
+    $this->setCurrentUser(User::getAnonymousUser());
+    $this->listing->set('body', ['value' => 'From the catalogue', 'format' => 'plain_text'])->save();
+    $this->assertSame('From the catalogue', Product::load($this->listing->id())->get('body')->value);
+
+    $seller = $this->seller();
+    $this->setCurrentUser($seller);
+    Product::load($this->listing->id())->set('body', ['value' => 'Mine', 'format' => 'plain_text'])->save();
+    $this->assertSame('Mine', Product::load($this->listing->id())->get('body')->value);
+
+    // The next sync brings the catalogue's text and saves: the seller's stays.
+    $this->setCurrentUser(User::getAnonymousUser());
+    Product::load($this->listing->id())->set('body', ['value' => 'From the catalogue, again', 'format' => 'plain_text'])
+      ->set('title', 'Markdown v2')->save();
+    $listing = Product::load($this->listing->id());
+    $this->assertSame('Mine', $listing->get('body')->value);
+    $this->assertSame('Markdown v2', $listing->label());
+  }
+
+  /**
+   * A seller reaches the form from the listing's page, and only theirs.
+   */
+  public function testTheSellerSeesEditOnTheirListingOnly(): void {
+    $seller = $this->seller();
+    $other = Product::create([
+      'type' => 'listing',
+      'title' => 'Someone else',
+      'stores' => [$this->store],
+      'field_source' => 'circle',
+      'field_accepts' => json_encode([
+        [
+          'scheme' => 'exact',
+          'network' => 'eip155:5042002',
+          'asset' => self::ASSET,
+          'payTo' => '0x' . str_repeat('1', 40),
+          'amount' => '1000',
+        ],
+      ]),
+    ]);
+    $other->save();
+    $edit = fn(Product $p) => Url::fromRoute('entity.commerce_product.edit_form', ['commerce_product' => $p->id()]);
+    $this->assertTrue($edit($this->listing)->access($seller));
+    $this->assertFalse($edit($other)->access($seller));
+    $this->assertFalse($other->get('body')->access('edit', $seller) && $other->access('update', $seller));
   }
 
   /**
@@ -378,7 +431,7 @@ final class ReviewsTest extends CommerceKernelTestBase {
     foreach (['field_pay_to', 'field_accepts', 'status'] as $field) {
       $this->assertFalse($translation->get($field)->access('edit', $seller), $field);
     }
-    // The original stays as the catalogue sync writes it.
+    // The original title stays as the catalogue sync writes it.
     $this->assertFalse($this->listing->get('title')->access('edit', $seller));
   }
 

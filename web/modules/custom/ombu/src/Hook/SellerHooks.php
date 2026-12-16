@@ -19,17 +19,17 @@ use Drupal\ombu\ReviewVerifier;
  * A listing's seller edits what is theirs and answers its reviews.
  *
  * The seller is whoever signs in with a wallet the listing pays (our
- * seller's key, a Circle listing's payTo). They edit only what the catalogue
- * sync never writes: their note, images, videos and files, and in a
- * translation its title and description. Price, payTo and what Circle
- * publishes stay as they are.
+ * seller's key, a Circle listing's payTo). They edit their note, images,
+ * videos and files, the description (which the catalogue sync then leaves
+ * alone, see keepSellersDescription()), and in a translation its title.
+ * Price, payTo and the rest of what a catalogue publishes stay as they are.
  */
 final class SellerHooks {
 
   /**
    * What a seller may edit on their listing.
    */
-  public const FIELDS = ['field_seller_note', 'images', 'field_videos', 'field_files'];
+  public const FIELDS = ['field_seller_note', 'images', 'field_videos', 'field_files', 'body'];
 
   public function __construct(private readonly ReviewVerifier $verifier) {}
 
@@ -46,6 +46,35 @@ final class SellerHooks {
   }
 
   /**
+   * A claimed listing's description stays its seller's.
+   *
+   * A catalogue sync (cron, drush, Feeds) saving it does not put the
+   * catalogue's back. Only the seller or staff change it. One guard for
+   * every importer (Bazaar, PayAI, Circle, Feeds), where they all go
+   * through: the save.
+   */
+  #[Hook('commerce_product_presave')]
+  public function keepSellersDescription(ProductInterface $listing): void {
+    if ($listing->isNew() || $listing->bundle() !== 'listing' || $listing->get('field_source')->value === 'ours') {
+      return;
+    }
+    $original = $listing->getOriginal();
+    if (!$original instanceof ProductInterface || !$original->hasTranslation($listing->language()->getId())) {
+      return;
+    }
+    $before = $original->getTranslation($listing->language()->getId())->get('body');
+    if ($listing->get('body')->equals($before)) {
+      return;
+    }
+    $seller = $this->verifier->sellerOf($original);
+    $account = \Drupal::currentUser();
+    if ($seller === NULL || $seller === (int) $account->id() || $account->hasPermission('administer commerce_product') || $account->hasPermission('update any listing commerce_product')) {
+      return;
+    }
+    $listing->set('body', $before->getValue());
+  }
+
+  /**
    * On the form, a seller who is not staff sees only their fields.
    */
   #[Hook('entity_field_access')]
@@ -57,9 +86,9 @@ final class SellerHooks {
     if (!$listing instanceof ProductInterface || $listing->bundle() !== 'listing' || $account->hasPermission('administer commerce_product') || $account->hasPermission('update any listing commerce_product')) {
       return AccessResult::neutral()->cachePerPermissions();
     }
-    // In a translation the seller also words the title and description:
-    // the original stays as the catalogue sync writes it.
-    $fields = $listing->isDefaultTranslation() ? self::FIELDS : [...self::FIELDS, 'title', 'body'];
+    // In a translation the seller also words the title: the original stays
+    // as the catalogue sync writes it.
+    $fields = $listing->isDefaultTranslation() ? self::FIELDS : [...self::FIELDS, 'title'];
     return AccessResult::forbiddenIf(!in_array($field->getName(), $fields, TRUE))->cachePerPermissions();
   }
 

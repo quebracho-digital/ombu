@@ -32,15 +32,34 @@ trap 'rm -rf "$TMP"' EXIT
   find web -maxdepth 1 \( -type f -o -type l \) -print0
 } | sort -zu > "$TMP/paths"
 
+# Composer files whose package order varies (see 2b): hashed sorted.
+CANON="vendor/composer/installed.json vendor/composer/autoload_files.php vendor/composer/autoload_static.php vendor/composer/include_paths.php"
+
 # 2. Split them, in one pass: symlinks by target, files to hash, missing.
 : > "$TMP/files"
 : > "$TMP/lines"
 while IFS= read -r -d '' f; do
   if [ -L "$f" ]; then printf 'link:%s  %s\n' "$(readlink "$f")" "$f" >> "$TMP/lines"
+  elif [[ " $CANON " == *" $f "* ]]; then continue
   elif [ -f "$f" ]; then printf '%s\0' "$f" >> "$TMP/files"
   else printf 'missing  %s\n' "$f" >> "$TMP/lines"
   fi
 done < "$TMP/paths"
+
+# 2b. Four files Composer generates list the packages in the order they
+#     were installed, which on a checkout updated deploy after deploy is not
+#     a fresh install's. Their lines (installed.json: its packages, keys
+#     sorted) are sorted before hashing: the content counts, the order does
+#     not. The order these files give PHP is the one thing not attested.
+for f in $CANON; do
+  [ -f "$f" ] || continue
+  if [ "${f##*.}" = json ]; then
+    h=$(jq -cS '(.packages // .)[]' "$f" | sort | sha256sum | cut -d' ' -f1)
+  else
+    h=$(sort "$f" | sha256sum | cut -d' ' -f1)
+  fi
+  printf 'sorted:%s  %s\n' "$h" "$f" >> "$TMP/lines"
+done
 
 # 3. Hash the files afterwards, so no two writers share the output; xargs
 #    exits non-zero when sha256sum cannot read one, and set -e stops here.

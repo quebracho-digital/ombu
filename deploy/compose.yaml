@@ -1,4 +1,4 @@
-# Ombú in production on SER5 (no DDEV there): `docker compose up -d --build`
+# Ombú in production on SER5 (no DDEV there): `docker compose build --pull web && docker compose up -d`
 # from this directory. The modules come from composer (drupal.org), like
 # every other: `docker compose exec web composer install --no-dev`.
 # Secrets in deploy/.env (git-ignored, mode 600): the sellers' keys, the

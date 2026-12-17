@@ -66,7 +66,7 @@ address is `192.168.1.66` (SER5's; see step 7 if it changed).
 3. **Files.** Restore the backup of `web/sites/default/files` into the
    checkout (or start empty: the site runs, sellers' images and screening
    lists are missing until this is done).
-4. **Up, without data.** `cd deploy && docker compose up -d --build`
+4. **Up, without data.** `cd deploy && docker compose build --pull web && docker compose up -d` (`--pull`, or the build reuses a stale local `php:8.3-apache`)
    (builds the PHP 8.3 + Apache image, starts db and meilisearch empty).
 5. **Database in.** Empty volume first, then load, then the site:
    ```sh

@@ -181,6 +181,14 @@ services:
     class: Drupal\ombu\Screening\ScreeningLists
     arguments: ['@ombu.screening_subscriber', '@logger.channel.ombu', '@current_user']
   Drupal\ombu\Screening\ScreeningLists: '@ombu.screening_lists'
+  # One hop back: who got USDC or EURC straight from a wallet on OFAC's list.
+  # Cron walks the chain; a payer among them is a warning, never a refusal.
+  ombu.exposure:
+    class: Drupal\ombu\Screening\Exposure
+    arguments: ['@http_client', '@keyvalue', '@database', '@logger.channel.ombu', '@settings', '@x402_pay.ofac']
+    tags:
+      - { name: event_subscriber }
+  Drupal\ombu\Screening\Exposure: '@ombu.exposure'
   # The listings retired by a changed wallet, from the state; accepting one
   # asks the importer of its source to verify the endpoint again.
   ombu.wallet_changes:

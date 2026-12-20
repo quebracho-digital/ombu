@@ -25,10 +25,11 @@ $settings['trusted_host_patterns'] = [
   '^192\.168\.1\.66$',
 ];
 
-// Cloudflare → minisforum's tunnel → here, over the LAN in plain HTTP. Trust
+// Cloudflare → SER5's tunnel → Caddy (which sets X-Forwarded-For from
+// CF-Connecting-IP) → here, over the LAN in plain HTTP. Trust
 // the proxy's X-Forwarded-* headers: the visitor's https (so URLs and x402
 // resources stay https) and their IP (flood limits per visitor, not one for
-// everyone). Only the tunnel's host can reach this port.
+// everyone). Caddy connects from 192.168.1.66; .60 is minisforum's staging.
 $settings['reverse_proxy'] = TRUE;
 $settings['reverse_proxy_addresses'] = ['192.168.1.60', '192.168.1.66'];
 // Only X-Forwarded-*: Drupal also trusts the standard Forwarded header by

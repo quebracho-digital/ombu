@@ -14,7 +14,7 @@ services:
     env_file: .env
     environment:
       OMBU_PROD: "1"
-    # LAN only (minisforum's tunnel forwards here); Docker bypasses UFW, so
+    # LAN only (SER5's Caddy forwards here); Docker bypasses UFW, so
     # binding to the LAN address is what keeps it off other interfaces.
     ports:
       - "192.168.1.66:${OMBU_PORT:-8097}:80"

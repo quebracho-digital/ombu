@@ -21,7 +21,7 @@ nightly backup.
 | Meilisearch index | `meili` volume | rebuilt (`drush sapi-i`), no backup needed |
 | Uploaded files (images, `ombu/screening` lists) | `web/sites/default/files` in the checkout | copy from SER5, or from the nightly backup |
 | Access logs | `logs` volume, `access-*.log(.gz)` | optional: copy from SER5 |
-| Cloudflare tunnel | Cloudflare dashboard + `cloudflared` on SER5 | dashboard (ingress → `http://192.168.1.66:8097`) |
+| Cloudflare tunnel | Cloudflare dashboard + `cloudflared` on SER5 | dashboard (ingress → `http://localhost:80`, Caddy's `ombu.caddy`) |
 
 ## Before there is an incident (do once, on SER5)
 
@@ -88,10 +88,11 @@ address is `192.168.1.66` (SER5's; see step 7 if it changed).
    **Check** the server answers: `docker compose exec -T web drush
    php:script - <<<'var_dump(\Drupal\search_api\Entity\Server::load("meilisearch")->backend()->ping());'`
 7. **The door from the internet.** In Cloudflare's dashboard, the tunnel's
-   ingress for `ombu.quebracho.digital` points at `http://192.168.1.66:8097`
-   (SER5's own `cloudflared`; the port is bound to the LAN address only, per
-   `deploy/compose.yaml`). If the new machine has another address, change
-   the ingress **and** `deploy/settings.prod.php`'s
+   ingress for `ombu.quebracho.digital` points at `http://localhost:80`, the
+   node's Caddy, whose site file `ombu.caddy` proxies to `192.168.1.66:8097`
+   (the port is bound to the LAN address only, per `deploy/compose.yaml`) and
+   blocks `meta-webindexer`. If the new machine has another address, change
+   that site file **and** `deploy/settings.prod.php`'s
    `reverse_proxy_addresses` + `trusted_host_patterns` (commit the change,
    do not edit on the server only).
 8. **Cron.** Re-create whatever step "check" found above (a host crontab

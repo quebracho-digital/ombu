@@ -39,9 +39,16 @@ production has to accept only its own: `deploy/settings.prod.php` sets
 the node's LAN address. Keep both when moving the site, or a request with
 another `Host` header gets its own name into a sitemap that is cached for it
 (the cache varies by `url.site`, so it cannot reach anyone else, but it is
-still noise). The same file trusts `X-Forwarded-For` from the tunnel's
-addresses, so Drupal sees the visitor's address: a limit per address is
+still noise). The same file trusts `X-Forwarded-For` from the proxy's
+addresses (SER5's Caddy), so Drupal sees the visitor's address: a limit per address is
 possible in the module, and was not chosen because a crawler uses many.
+
+## Meta's indexer is blocked in Caddy
+
+`meta-webindexer` kept requesting combined `/market.md` filters after
+`robots.txt` and the 410 (984 requests in 40 minutes on 2026-12-20). SER5's
+`ombu.caddy` answers it 403 before Apache. Link previews
+(`facebookexternalhit`) are not matched.
 
 ## Cloudflare (preferred: the request never reaches the node)
 

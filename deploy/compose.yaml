@@ -24,6 +24,17 @@ services:
       # rebuild, unlike the container's own log. Read it with logs-prune's
       # shell or from GoAccess: `docker compose exec logs-prune ls /logs`.
       - logs:/var/log/ombu
+      # Drupal's syslog module writes to /dev/log: the host journal's socket,
+      # so Drupal's log lasts as long as the journal does (willdodone #1389).
+      - /run/systemd/journal/dev-log:/dev/log
+    # Apache's output and errors, and every other service's, go to the host
+    # journal, which outlives the containers (`journalctl
+    # CONTAINER_NAME=ombu-web-1`). The daemon's default was json-file, three
+    # files of 10 MB that went away with each container.
+    logging: &journal
+      driver: journald
+      options:
+        tag: "{{.Name}}"
     depends_on:
       - db
       - meilisearch
@@ -34,6 +45,7 @@ services:
     env_file: .env
     volumes:
       - db:/var/lib/mysql
+    logging: *journal
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 30s
@@ -50,18 +62,21 @@ services:
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?set MEILI_MASTER_KEY in .env}
     volumes:
       - meili:/meili_data
+    logging: *journal
 
   # Once a day: gzips the access logs a day old or more, deletes the
-  # compressed ones older than LOG_DAYS (180 by default), and adds a line to
+  # compressed ones older than LOG_DAYS (30 by default: the visitor's address
+  # is personal data, kept as long as willdodone's), and adds a line to
   # /logs/size.csv (date, files, kilobytes) to see how the logs grow. GoAccess
   # reads .gz.
   logs-prune:
     image: alpine:3.22
     restart: unless-stopped
     environment:
-      LOG_DAYS: ${LOG_DAYS:-180}
+      LOG_DAYS: ${LOG_DAYS:-30}
     volumes:
       - logs:/logs
+    logging: *journal
     command: >
       sh -c 'while true; do
       find /logs -name "access-*.log" -mtime +0 -exec gzip -f {} +;

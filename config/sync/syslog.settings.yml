@@ -1,0 +1,3 @@
+identity: ombu
+facility: 8
+format: '!type|!ip|!uid|!message'

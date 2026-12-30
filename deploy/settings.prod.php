@@ -29,7 +29,9 @@ $settings['trusted_host_patterns'] = [
 // CF-Connecting-IP) → here, over the LAN in plain HTTP. Trust
 // the proxy's X-Forwarded-* headers: the visitor's https (so URLs and x402
 // resources stay https) and their IP (flood limits per visitor, not one for
-// everyone). Caddy connects from 192.168.1.66; .60 is minisforum's staging.
+// everyone). Caddy connects from 192.168.1.66. .60 is the minisforum, whose
+// own tunnel still brings the old name ombu.quebrachos.digital straight to
+// Apache (232 requests in December 2026), with Cloudflare's X-Forwarded-For.
 $settings['reverse_proxy'] = TRUE;
 $settings['reverse_proxy_addresses'] = ['192.168.1.60', '192.168.1.66'];
 // Only X-Forwarded-*: Drupal also trusts the standard Forwarded header by
